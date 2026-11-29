@@ -2,12 +2,15 @@
 
 ## Research question
 
+- **Primary domain.** cate
+- **Keywords.** Nonlinearity; Effect heterogeneity; Confounding; Bounded overlap; Irrelevant covariate
+
 - **Question and intended use.** Can a method estimate the conditional average treatment effect (CATE) at a prespecified interior covariate profile in an observational study with nonlinear confounding? This is a candidate for evaluation (T03), not an accepted benchmark case.
 - **Behavior under test.** The propensity and baseline response are nonlinear, whereas the CATE is linear in two effect modifiers. The design tests whether methods can distinguish treatment selection and prognostic variation from genuine effect heterogeneity under bounded overlap. It also tests robustness to an irrelevant observed covariate.
 
 ## Study design and data source
 
-- **Motivation and references.** Nie, X. and Wager, S. (2021), *Quasi-oracle estimation of heterogeneous treatment effects*, Biometrika 108(2), 299–319, [DOI: 10.1093/biomet/asaa076](https://doi.org/10.1093/biomet/asaa076). The reconstruction uses [arXiv:1712.04912v4 (2020-08-06)](https://arxiv.org/pdf/1712.04912v4), Section 6.1, printed pp. 15–16 (common unnumbered simulation equations and Setup A), Section 2 (Assumption 1), and Appendix B, p. 44, Table 1. We retain Setup A's distributions and centered treatment equation, select one source-reported setting, rename W to A, and introduce a fixed scalar query rather than the paper's integrated test-set loss. Independent treatment and outcome innovations and a local Python RNG specify our implementation; the author's RNG and code commit have not been verified. The figure captions and Appendix B disagree on the largest noise setting (3 versus 4); neither disputed setting is used. Separate publisher supplementary files remain unverified.
+- **Motivation and references.** Nie, X. and Wager, S. (2021), [*Quasi-oracle estimation of heterogeneous treatment effects*](https://doi.org/10.1093/biomet/asaa076), Biometrika 108(2), 299–319. The reconstruction uses [arXiv:1712.04912v4 (2020-08-06)](https://arxiv.org/pdf/1712.04912v4), Section 6.1, printed pp. 15–16 (common unnumbered simulation equations and Setup A), Section 2 (Assumption 1), and Appendix B, p. 44, Table 1. We retain Setup A's distributions and centered treatment equation, select one source-reported setting, rename W to A, and introduce a fixed scalar query rather than the paper's integrated test-set loss. Independent treatment and outcome innovations and a local Python RNG specify our implementation; the author's RNG and code commit have not been verified. The figure captions and Appendix B disagree on the largest noise setting (3 versus 4); neither disputed setting is used. Separate publisher supplementary files remain unverified.
 - **Population and sampling.** The population is synthetic, with independent individuals, independent baseline covariates, no clustering, no longitudinal dependence and no interference. Each table has one row per individual. The source reports sample sizes 500 and 1000; one fixed source setting is selected for this candidate. Exact selected settings and the query are supplied privately. No claim is made to reproduce all source experiments.
 
 ## DAG and identification
@@ -26,7 +29,7 @@
 - **Structural parents.** `X1 -> A, X2 -> A, X1 -> Y, X2 -> Y, X3 -> Y, X4 -> Y, X5 -> Y, A -> Y`
 
 $$
-X_{ij}\overset{\mathrm{iid}}{\sim}\operatorname{Uniform}(0,1),\quad i=1,\ldots,n,\quad j=1,\ldots,d,\quad d=6.
+X_{ij}\sim U(0,1),\quad i=1,\ldots,n,\quad j=1,\ldots,d,\quad d=6.
 $$
 
 $$
@@ -34,7 +37,7 @@ s(x)=\sin(\pi x_1x_2),\qquad e(x)=\max\{0.1,\min(0.9,s(x))\}.
 $$
 
 $$
-\epsilon_{Ai}\sim\operatorname{Uniform}(0,1),\qquad A_i=\mathbf{1}\{\epsilon_{Ai}<e(X_i)\}.
+\epsilon_{Ai}\simU(0,1),\qquad A_i=I(\epsilon_{Ai}\lt e(X_i)).
 $$
 
 $$
@@ -53,17 +56,18 @@ $$
 \mu_1(x)=\sin(\pi x_1x_2)+2(x_3-0.5)^2+x_4+0.5x_5+\frac{x_1+x_2}{4}.
 $$
 
-The two disturbances are mutually independent and independent of all baseline draws, with independent draws across individuals. The functions and numerical coefficients above are source-reported, not additional protected test settings.
+Here U denotes the uniform distribution, N denotes the normal distribution, and I is the indicator function. All baseline components are independently drawn. The two disturbances are mutually independent and independent of all baseline draws, with independent draws across individuals. The functions and numerical coefficients above are source-reported, not additional protected test settings.
 
 | Symbol | Meaning | Definition or setting |
 | --- | --- | --- |
+| $U$, $N$, $I$ | Distribution and indicator notation | U denotes the uniform distribution; N denotes the normal distribution with mean and variance as arguments; I is one if its condition holds and zero otherwise. |
 | $i$, $j$ | Individual and covariate indices | $i=1,\ldots,n$; $j=1,\ldots,6$. |
 | $n$, $d$ | Rows and covariate dimension | One source-reported sample size selected privately; $d=6$ matches the fixed schema. |
 | $X_i$, $X_{ij}$, $x$, $x_j$ | Baseline vector, components and generic profile | Independent uniform draws on (0,1); observed columns X1–X6. X1–X5 active overall, X1–X2 active in treatment and CATE; X6 inactive. |
 | $s(x)$ | Nonlinear shared component | $\sin(\pi x_1x_2)$; $\pi$ is the mathematical constant. |
 | $e(x)$ | Propensity | $\max\{0.1,\min(0.9,\sin(\pi x_1x_2))\}$; source clipping bounds. |
 | $\epsilon_{Ai}$ | Treatment innovation | Independent Uniform(0,1), not observed. |
-| $A_i$, $a$ | Observed treatment and intervention level | $A_i=\mathbf{1}\{\epsilon_{Ai}<e(X_i)\}$; $a\in\{0,1\}$; indicator is one when its condition holds. |
+| $A_i$, $a$ | Observed treatment and intervention level | $A_i=I(\epsilon_{Ai}\lt e(X_i))$; $a\in\{0,1\}$; indicator is one when its condition holds. |
 | $b(x)$ | Centered baseline response | $\sin(\pi x_1x_2)+2(x_3-0.5)^2+x_4+0.5x_5$; source coefficients. |
 | $\tau(x)$ | CATE function | $(x_1+x_2)/2$; source coefficients. |
 | $\epsilon_{Yi}$ | Outcome disturbance | Independent standard normal, not observed. |
@@ -78,7 +82,7 @@ The overall mechanism has five active covariates, with two confounders/effect mo
 
 ## Data-generating process and estimand
 
-- **Estimand.** The superpopulation contrast is $\tau(x^*)=\mathbb{E}[Y(1)-Y(0)\mid X=x^*]$, treatment 1 minus treatment 0, in outcome units at the prespecified profile. Under the declared assumptions it equals the difference of observed arm-specific conditional means. There is no mediator or time-to-event target.
+- **Estimand.** CATE (conditional average treatment effect). The superpopulation contrast is $\tau(x^*)=E[Y(1)-Y(0)\vert X=x^*]$, treatment 1 minus treatment 0, in outcome units at the prespecified profile. Under the declared assumptions it equals the difference of observed arm-specific conditional means. There is no mediator or time-to-event target.
 - **Truth check.** Substitute each intervention into the centered outcome equation and integrate the zero-mean outcome disturbance. Subtraction gives $\mu_1(x)-\mu_0(x)=(x_1+x_2)/2$. The reviewer can evaluate this expression at the private query using exact rational arithmetic and independently subtract the expanded arm means. The private verifier also checks zero and unit effects, an asymmetric profile, invariance to non-modifiers and a 32-row equation replay. The replay shares the RNG and draw order; neither calculation constitutes independent human reproduction. No Monte Carlo approximation is required for the target. The case-specific numeric truth and diagnostic report are supplied privately.
 
 ## Benchmark comparison
