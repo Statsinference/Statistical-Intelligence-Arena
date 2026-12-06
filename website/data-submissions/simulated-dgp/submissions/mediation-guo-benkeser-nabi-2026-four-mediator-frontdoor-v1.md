@@ -30,7 +30,9 @@
 
 Set `p(X)=0.3+0.2X`, with `X~Uniform(0,1)`. The source's observational law is `P(A=1|X)=p(X)` and `U|A=a,X=x~N(1+a+x,1)`. The causal generator first draws U from the mixture `(1-p)N(1+x,1)+pN(2+x,1)`, then draws A with probability
 
-    P(A=1|U=u,X=x) = p phi(u-2-x) / [(1-p)phi(u-1-x)+p phi(u-2-x)],
+```math
+P(A=1\mid U=u,X=x)=\frac{p(x)\phi(u-2-x)}{[1-p(x)]\phi(u-1-x)+p(x)\phi(u-2-x)},\qquad p(x)=0.3+0.2x.
+```
 
 where phi is the standard normal density. Given A,X, draw a four-variate normal M with mean
 
@@ -40,7 +42,11 @@ and covariance matrix
 
     [[5,-1,0,2],[-1,6,1,0],[0,1,4,3],[2,0,3,7]].
 
-Finally draw `Y|U,M,X~N(U+M_1+M_2+M_3+M_4+X,1)`.
+Finally draw
+
+```math
+Y\mid U,M,X\sim\mathcal N\!\left(U+\sum_{j=1}^{4}M_j+X,\,1\right).
+```
 
 | Symbol | Meaning | Definition or setting |
 | --- | --- | --- |
