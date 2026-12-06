@@ -30,8 +30,12 @@
 
 Let f(F) be the 23-element design vector consisting of the intercept and the 22 exported baseline features. Frozen source-fitted coefficient vectors `b_M`, `tau`, `b_Y`, `zeta` and `d` have length 23. Draw independent Gaussian errors with standard deviations 0.99706666 and 1.57577758 and form
 
-    M = b_M · f(F) + A [tau · f(F)] + epsilon_M,
-    Y = b_Y · f(F) + A [zeta · f(F)] + M [d · f(F)] + epsilon_Y.
+```math
+\begin{aligned}
+M&=b_M^{\mathsf T}f(F)+A\,\tau^{\mathsf T}f(F)+\epsilon_M,\\
+Y&=b_Y^{\mathsf T}f(F)+A\,\zeta^{\mathsf T}f(F)+M\,d^{\mathsf T}f(F)+\epsilon_Y.
+\end{aligned}
+```
 
 The source R formulas are `phealth ~ smoke*(age+bmi+edu+log(income+1000)+povlev+region+sex+marital+race+seatbelt)` and `logY ~ (smoke+phealth)*(same baseline terms)`. The private config freezes their fitted coefficient vectors without including individual MEPS records.
 
