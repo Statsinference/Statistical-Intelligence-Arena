@@ -30,7 +30,12 @@
 
 For Z=0 set M=0. For Z=1 set category weights `w1=exp(-V1+U)`, `w2=exp(V2-U)` and `w3=1`, then sample M in {1,2,3} with probabilities `wj/(w1+w2+w3)`. Draw independent `epsilon~N(0,0.1^2)` and set
 
-    Y = 0.5 I(M=1) + I(M=2) + 1.5 I(M=3) + V1 + V2 + 2U + epsilon.
+```math
+\begin{aligned}
+Y&=0.5\mathbf{1}(M=1)+\mathbf{1}(M=2)+1.5\mathbf{1}(M=3)+V_1+V_2+2U+\epsilon,\\
+\epsilon&\sim\mathcal N(0,0.1^2).
+\end{aligned}
+```
 
 | Symbol | Meaning | Definition or setting |
 | --- | --- | --- |
