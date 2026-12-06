@@ -30,8 +30,12 @@
 
 Let W be X followed by the nine S design columns. The source's fitted 10×1008 coefficient matrix Gamma, outcome vector alpha0, covariate vector alpha2 and outcome residual scale sigma1 are frozen in the private config. Replace the first row of Gamma by c1 times that row, with c1=0.8, and set c2=0.5. Generate
 
-    M = W Gamma + epsilon_M,
-    Y = M alpha0 + c2 X + S alpha2 + epsilon_Y,
+```math
+\begin{aligned}
+M&=W\Gamma+\epsilon_M,\\
+Y&=M\alpha_0+c_2X+S\alpha_2+\epsilon_Y.
+\end{aligned}
+```
 
 where the 1008-dimensional epsilon_M is Gaussian AR(1) with unit marginal variance and correlation 0.5 between adjacent coordinates, and epsilon_Y is independent N(0,sigma1²) with sigma1≈0.5334642. The 11 active alpha0 values, in the source script's nonzero-index order, are `(1,.9,.8,-.9,-.8,-.7,.6,.5,.4,.3,.2)`.
 
