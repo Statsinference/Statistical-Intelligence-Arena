@@ -30,8 +30,12 @@
 
 Let Sigma_X and Sigma_M each have entry 0.3 raised to the absolute distance between coordinate indices. Draw X from N_400(0,Sigma_X), mediator disturbance E_M from N_500(0,Sigma_M), and E_Y from N(0,0.5²), mutually independently. Define
 
-    M = Gamma^T X + E_M,
-    Y = alpha_0^T M + alpha_1^T X + E_Y.
+```math
+\begin{aligned}
+M&=\Gamma^{\mathsf T}X+E_M,\\
+Y&=\alpha_0^{\mathsf T}M+\alpha_1^{\mathsf T}X+E_Y.
+\end{aligned}
+```
 
 The active mediator indices are 17, 103, 219, 337 and 481, with alpha_0 values 0.1, 0.2, 0.3, 0.4 and 0.5. Exposure pairs (11,12), (55,56), (107,108), (211,212) and (355,356) respectively feed those mediators with Gamma values (+2,-2). Ten separate direct X-to-Y coefficients have magnitudes 0.2, 0.4, 0.6, 0.8 and 1. Their fixed positions and signs are recorded in config.json. These indices are our fixed realization of the source's randomized sparse support.
 
