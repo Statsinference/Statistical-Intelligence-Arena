@@ -53,7 +53,7 @@ Conditional on G, Y_j is a Gaussian mixture. For G=1 the weights are (0.5,0.5), 
 
 | Symbol | Meaning | Definition or setting |
 | --- | --- | --- |
-| N,V,A,G | Cluster size, covariate, treatment, hidden class | N uniform 20–60; V|N normal; A randomized; G class probabilities (0.2,0.3,0.5). |
+| N,V,A,G | Cluster size, covariate, treatment, hidden class | N uniform 20–60; V given N normal; A randomized; G class probabilities (0.2,0.3,0.5). |
 | X1_j,X2_j | Member covariates | Source conditional Gaussian draws. |
 | M1_j,M2_j,bar M1,bar M2 | Two mediators and their cluster means | Source Gaussian mean and observed-arm covariance. |
 | theta1,...,theta8 | Component locations | Source Supplement F.3.2 formulas above. |
