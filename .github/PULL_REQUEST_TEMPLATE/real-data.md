@@ -1,17 +1,17 @@
-## Real-data dataset proposal
+# Real-data dataset contribution
 
-**Dataset entry** · [Link the dataset Markdown file.]
+**Proposal:** [Link `website/data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.md`.]
 
-**Dataset and origin** · [Introduce the dataset and who collected or holds it. State your connection to it.]
+**Original data ZIP:** [Link `website/data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.zip`.]
 
-**Research value** · [Briefly describe why it is worth collecting.]
-
-**Sharing arrangement** · [Describe how the data can be provided or accessed and how to coordinate any delivery.]
-
-**Available materials** · [Summarize the data's current state and the documentation or code provided or being prepared.]
+**Summary:** [Briefly describe the dataset and anything needing review.]
 
 ## Checklist
 
-- [ ] The dataset's origin and collection process are described.
-- [ ] The data structure and main variables are introduced.
-- [ ] The proposed sharing arrangement, usage terms and supporting materials are explained.
+- [ ] This PR contains one proposal and its matching original-data ZIP, with no unrelated files. For a documentation-only correction, the existing ZIP is unchanged.
+- [ ] The folder, proposal and ZIP use the same lowercase, hyphenated dataset ID under `website/data-submissions/real-data/submissions/<dataset-id>/`.
+- [ ] The proposal follows all four template sections, contains no TODO prompts and passes the local package check.
+- [ ] The ZIP preserves the original files; the proposal describes its contents, coverage and relationships to any existing same-source entries.
+- [ ] Collection details are linked to the corresponding columns or records, with unavailable information stated.
+- [ ] The reading code works with the ZIP and stated dependencies and reproduces the preview.
+- [ ] Sharing terms permit repository inclusion, with attribution and supplied license notices retained.

@@ -6,12 +6,14 @@ import json
 import os
 import re
 import sys
+import zipfile
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 MAX_MARKDOWN_BYTES = 32_768
+MAX_DATA_BYTES = 100 * 1024 * 1024
 MAX_API_BYTES = 16 * 1024 * 1024
 MAX_PR_BODY_LENGTH = 65_536
 TRACK_SECTIONS = {
@@ -20,7 +22,8 @@ TRACK_SECTIONS = {
 }
 SUBMISSION_PATH = re.compile(
     r"data-submissions/(simulated-dgp|real-data)/submissions/"
-    r"[a-z0-9]+(?:-[a-z0-9]+)*\.md\Z"
+    r"(?:(?P<directory>[a-z0-9]+(?:-[a-z0-9]+)*)/)?"
+    r"(?P<dataset>[a-z0-9]+(?:-[a-z0-9]+)*)\.md\Z"
 )
 REPOSITORY = re.compile(r"[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
@@ -476,17 +479,17 @@ def in_submission_area(path, path_prefix=""):
         return False
     if "submissions" in parts[1:]:
         return True
-    # Treat a proposal beside the simulated track's guides as a submission so
+    # Treat a proposal beside a track's guides as a submission so
     # the canonical path check can point the contributor to submissions/.
     return (
         len(parts) == 3
-        and parts[1] == "simulated-dgp"
+        and parts[1] in TRACK_SECTIONS
         and parts[2].endswith(".md")
         and parts[2] not in {"readme.md", "template.md", "example.md"}
     )
 
 
-def check_changes(changes, read_markdown, *, path_prefix="", pr_body=None):
+def check_changes(changes, read_markdown, *, path_prefix="", pr_body=None, check_data_file=None):
     touched = any(
         in_submission_area(file.get(field, ""), path_prefix)
         for file in changes
@@ -494,16 +497,46 @@ def check_changes(changes, read_markdown, *, path_prefix="", pr_body=None):
     )
     if not touched:
         return False
-    if len(changes) != 1:
-        raise ValidationError("A contribution PR should add or update exactly one proposal Markdown file.")
-    file = changes[0]
+    proposals = [file for file in changes if SUBMISSION_PATH.fullmatch(
+        file.get("filename", "").removeprefix(path_prefix)
+        if file.get("filename", "").startswith(path_prefix) else "")]
+    scope_error = "A contribution PR should add or update exactly one proposal Markdown file."
+    if len(proposals) != 1 and len(changes) != 1:
+        raise ValidationError(scope_error)
+    file = proposals[0] if len(proposals) == 1 else changes[0]
     filename = file.get("filename", "")
     relative_filename = filename.removeprefix(path_prefix) if filename.startswith(path_prefix) else ""
     match = SUBMISSION_PATH.fullmatch(relative_filename)
     if not match or len(relative_filename) > 180:
-        raise ValidationError(f"Use {path_prefix}data-submissions/<track>/submissions/<lowercase-kebab-case>.md.")
+        raise ValidationError(f"Use {path_prefix}data-submissions/<track>/submissions/ with "
+                              "<dataset-id>/<dataset-id>.md for real data or <dataset-id>.md for simulations.")
     if file.get("status") not in ("added", "modified") or file.get("previous_filename"):
         raise ValidationError("Add or update one proposal in place.")
+    directory = match.group("directory")
+    if match.group(1) == "real-data":
+        # Existing flat entries remain editable; new datasets use their own folder.
+        legacy_update = directory is None and file.get("status") == "modified"
+        if directory != match.group("dataset") and not legacy_update:
+            raise ValidationError(f"Use {path_prefix}data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.md; "
+                                  "the folder and proposal names must match.")
+    elif directory is not None:
+        raise ValidationError(f"Use {path_prefix}data-submissions/simulated-dgp/submissions/<dataset-id>.md.")
+    data_files = [item for item in changes if item is not file]
+    if data_files:
+        if match.group(1) != "real-data":
+            raise ValidationError(scope_error)
+        archive_path = filename.removesuffix(".md") + ".zip"
+        if len(data_files) != 1 or data_files[0].get("filename") != archive_path:
+            raise ValidationError("Include only the proposal and its matching ZIP: " + archive_path)
+        for item in data_files:
+            if item.get("status") not in ("added", "modified") or item.get("previous_filename"):
+                raise ValidationError("Add or update the matching ZIP in place.")
+        if check_data_file is None:
+            raise ValidationError("The data files need a file inspection callback.")
+        for item in data_files:
+            check_data_file(item)
+    elif match.group(1) == "real-data" and file.get("status") == "added":
+        raise ValidationError("A new real-data proposal must include its matching ZIP in the same PR.")
     validate_markdown(read_markdown(file), match.group(1), pr_body=pr_body)
     return True
 
@@ -537,9 +570,8 @@ def object_sha(value):
     return value
 
 
-def read_git_markdown(api, repository, head_sha, file):
-    # Walk the immutable tree so a symlink or executable cannot masquerade as a
-    # Markdown blob. Paths are never passed to a shell or checked out.
+def read_git_entry(api, repository, head_sha, file):
+    # Inspect immutable tree entries without checking out or executing PR files.
     commit = api(f"repos/{repository}/git/commits/{head_sha}")
     tree_sha = object_sha(commit["tree"]["sha"])
     parts = file["filename"].split("/")
@@ -551,11 +583,55 @@ def read_git_markdown(api, repository, head_sha, file):
         last = index == len(parts) - 1
         expected = ("blob", "100644") if last else ("tree", "040000")
         if entry is None or (entry.get("type"), entry.get("mode")) != expected:
-            raise ValidationError("The proposal must be a regular Markdown file.")
+            raise ValidationError("Contribution files must be regular, non-executable files.")
         tree_sha = object_sha(entry["sha"])
 
     if tree_sha != object_sha(file["sha"]):
-        raise ValidationError("The proposal changed during this check. Check the latest run.")
+        raise ValidationError("A contribution file changed during this check. Check the latest run.")
+    return entry
+
+
+def check_git_data_file(api, repository, head_sha, file):
+    entry = read_git_entry(api, repository, head_sha, file)
+    size = entry.get("size")
+    if type(size) is not int or not 0 < size <= MAX_DATA_BYTES:
+        raise ValidationError("The ZIP must be non-empty and at most 100 MiB; arrange larger data storage with maintainers.")
+
+
+def check_local_package(path, *, repository_root=None):
+    root = Path(repository_root) if repository_root is not None else Path(__file__).resolve().parents[2]
+    path = Path(path)
+    path = path.parent.resolve() / path.name
+    try:
+        relative = path.relative_to(root.resolve()).as_posix()
+    except ValueError:
+        relative = ""
+    relative_filename = relative.removeprefix("website/")
+    match = SUBMISSION_PATH.fullmatch(relative_filename)
+    if (not relative.startswith("website/") or not match or match.group(1) != "real-data"
+            or match.group("directory") != match.group("dataset") or len(relative_filename) > 180):
+        raise ValidationError("Use website/data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.md; "
+                              "the folder and proposal names must match.")
+    if path.is_symlink() or not path.is_file():
+        raise ValidationError("The proposal must be a regular Markdown file.")
+    with path.open("rb") as stream:
+        validate_markdown(stream.read(MAX_MARKDOWN_BYTES + 1), "real-data")
+    archive_path = path.with_suffix(".zip")
+    if archive_path.is_symlink() or not archive_path.is_file():
+        raise ValidationError("Include the matching ZIP beside the proposal: " + str(archive_path))
+    if not 0 < archive_path.stat().st_size <= MAX_DATA_BYTES:
+        raise ValidationError("The ZIP must be non-empty and at most 100 MiB.")
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            if not any(not member.is_dir() and member.file_size for member in archive.infolist()):
+                raise ValidationError("The ZIP must contain the original data files.")
+    except zipfile.BadZipFile as exc:
+        raise ValidationError("The matching .zip file must be a valid ZIP archive.") from exc
+
+
+def read_git_markdown(api, repository, head_sha, file):
+    entry = read_git_entry(api, repository, head_sha, file)
+    tree_sha = entry["sha"]
     if entry.get("size", MAX_MARKDOWN_BYTES + 1) > MAX_MARKDOWN_BYTES:
         raise ValidationError("Use a Markdown summary of at most 32 KiB.")
     blob = api(f"repos/{repository}/git/blobs/{tree_sha}")
@@ -593,29 +669,37 @@ def check_pull_request(event, api, *, path_prefix="", require_preview=False):
     return check_changes(
         changes, lambda file: read_git_markdown(api, repository, head_sha, file), path_prefix=path_prefix,
         pr_body=(latest.get("body") or "") if require_preview else None,
+        check_data_file=lambda file: check_git_data_file(api, repository, head_sha, file),
     )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local-file", type=Path, help="Check a local proposal against its track template")
+    parser.add_argument("--check-package", action="store_true",
+                        help="Also check the real-data submission path and matching ZIP structure and size")
     parser.add_argument("--pr-body-file", type=Path, help="Also check a local simulated DGP PR description")
     parser.add_argument("--require-pr-preview", action="store_true", help="Require the preview in simulated DGP PRs")
     parser.add_argument("--track", choices=tuple(TRACK_SECTIONS))
     parser.add_argument("--path-prefix", choices=("website/",), default="",
                         help="Check proposal paths under website/ in the research repository.")
     args = parser.parse_args()
+    if args.check_package and (not args.local_file or args.track != "real-data"):
+        parser.error("--check-package requires --local-file and --track real-data")
     try:
         if args.local_file:
             if not args.track:
                 parser.error("--local-file requires --track")
-            with args.local_file.open("rb") as stream:
-                if args.pr_body_file:
-                    with args.pr_body_file.open(encoding="utf-8-sig") as body_file:
-                        body = body_file.read(MAX_PR_BODY_LENGTH + 1)
-                else:
-                    body = None
-                validate_markdown(stream.read(MAX_MARKDOWN_BYTES + 1), args.track, pr_body=body)
+            if args.check_package:
+                check_local_package(args.local_file)
+            else:
+                with args.local_file.open("rb") as stream:
+                    if args.pr_body_file:
+                        with args.pr_body_file.open(encoding="utf-8-sig") as body_file:
+                            body = body_file.read(MAX_PR_BODY_LENGTH + 1)
+                    else:
+                        body = None
+                    validate_markdown(stream.read(MAX_MARKDOWN_BYTES + 1), args.track, pr_body=body)
             checked = True
         else:
             if args.pr_body_file:
@@ -628,8 +712,13 @@ def main():
         message = "Data contribution precheck failed. " + message
         status = 1
     else:
-        message = ("Proposal path, Markdown structure, and applicable PR preview checks passed. A maintainer reviews the contribution using "
-                   "the scientific and sharing criteria for its track." if checked else "No data proposal changed.")
+        if args.check_package:
+            message = "Proposal path, Markdown structure, and matching ZIP structure and size checks passed."
+        elif args.local_file:
+            message = "Markdown structure and applicable PR preview checks passed."
+        else:
+            message = ("Proposal path, Markdown structure, PR scope, and applicable file metadata and preview checks passed."
+                       if checked else "No data proposal changed.")
         status = 0
     print(message, file=sys.stderr if status else sys.stdout)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):

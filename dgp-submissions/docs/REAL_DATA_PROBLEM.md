@@ -1,77 +1,88 @@
 # Contribute a real dataset
 
-Help build StatArena's collection of real datasets for statistical research. We welcome datasets available from existing providers and datasets contributed by the people or teams who collect or hold them. Data can be openly downloadable, available by application, or shared directly under an arrangement with the contributor.
+**Submit one dataset per pull request: one proposal (`.md`) and one ZIP archive of the original data (`.zip`).**
 
-A proposal introduces one dataset: what it records, how it was collected, why it is worth collecting, and how it can be made available. Research questions and analysis tasks can be developed from the collected data later.
+[Proposal template](../../website/data-submissions/real-data/TEMPLATE.md) · [PBC example](../../website/data-submissions/real-data/EXAMPLE.md) · [Heart-failure example](../../website/data-submissions/real-data/submissions/heart-failure-clinical-records-uci-519/heart-failure-clinical-records-uci-519.md)
 
-## 1. Introduce the dataset and its value
+## 1. Submit the proposal and data together
 
-Give the dataset a clear name and describe the real-world setting it records. Briefly explain features that make it useful for research, such as the study design, variables, follow-up, repeated measurements, grouping, or collection setting.
+Create one folder per dataset under **`website/data-submissions/real-data/submissions/`**. Use the same dataset ID for the folder, proposal and ZIP:
 
-State your connection to the data: for example, collector, custodian, collaborator, curator, or someone recommending an existing dataset. Describe its current state, such as already available, files inspected, being organized, or ready to share.
+```text
+website/data-submissions/real-data/submissions/
+└── <dataset-id>/
+    ├── <dataset-id>.md
+    └── <dataset-id>.zip
+```
 
-Possible research uses are welcome as optional suggestions. Link an existing entry if you are contributing a new release, additional documentation or an extension of a dataset already collected.
+- **Name:** replace `<dataset-id>` with a stable name using lowercase letters, digits and hyphens.
+- **ZIP contents:** include the provider's original data files and accompanying codebooks or license notices. Preserve filenames, useful subfolders and file contents. Use ZIP compression; keep values, column names, row order and missing-value codes unchanged.
+- **Download link:** link the ZIP from the proposal as `[Download original data](<dataset-id>.zip)` and list its data files by their paths inside the archive.
 
-### Add a five-row preview
+**Before submitting:** confirm that the sharing terms permit repository inclusion. If redistribution is restricted or the ZIP exceeds GitHub's [100 MiB file limit](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github), contact the maintainers to arrange delivery.
 
-Place the first five rows of the offered version in the overview as a Markdown table, retaining the column names and row order. Identify the file or table shown. For wide data, select useful columns and note the selection; for multiple tables, show the main table and add other previews where helpful.
+## 2. Write the proposal
 
-Use a preview suitable for the PR, such as a public or appropriately masked version, and describe any masking. A non-public preview can instead be provided to the maintainers through the agreed sharing route. If the files are still being prepared, the preview can be added later.
+Copy the [proposal template](../../website/data-submissions/real-data/TEMPLATE.md) and **keep its four level-two headings exactly as written**. Replace every `[TODO: ...]` prompt. Use the tables for comparable facts, cite sources beside the claims they support and record each fact once.
 
-## 2. Describe its origin and collection
+### Dataset overview
 
-Explain who collected or maintains the data, its purpose, the setting and period, the observed people or units, and how the observations were obtained.
-
-For an existing published dataset, use its study report, provider page or codebook and cite the relevant materials. Identify the original study and the copy or version being proposed, including any intermediary collection such as TabArena.
-
-For data contributed by its collector or custodian, provide this description directly. A collection note, field definitions and an explanation of the files serve as dataset documentation. Include related publications or project materials when available; a paper or public dataset page is optional.
-
-If there has been sampling, treatment assignment, follow-up, linkage or another important collection step, describe it as part of the collection process. Keep the account focused on the actual dataset.
-
-## 3. Describe the available contents
-
-State what each record represents, the number and format of files or tables, and the available size information. For data still being organized, give the current or approximate size and label it accordingly.
-
-Introduce the main fields or groups of fields with their meanings, units, coding and timing where relevant. A short variable table is enough to start; an existing codebook can supply further detail.
-
-Describe useful structure such as participant/group identifiers, time fields, repeated observations, treatment records, follow-up, weights and links between tables. Mention missing-value conventions and preparation already performed when they help a reader use the data.
-
-Identify the version or portion being contributed. If it is an extract or a processed version, explain how it relates to the original collection. At this stage, document the available information so later researchers can choose suitable samples and variables.
-
-## 4. Explain how the data will be shared
-
-Choose the arrangement that fits the dataset:
-
-| Arrangement | What to provide |
+| Required item | What to include |
 | --- | --- |
-| Open download | Dataset/file link, version and stated license or usage terms. |
-| Application or permission required | The provider or contact route, application steps and applicable use conditions. |
-| Direct contribution | What files or access you can provide, the intended recipients/use, and how to coordinate delivery with the maintainers. |
-| Provider-managed environment | How researchers or reviewers can access the data in that environment and what materials can be exchanged. |
+| **Summary** | A short paragraph describing what the data record, their value for statistical research and your connection to the contribution. |
+| **Five-row preview** | The first five records of an included data table, in file order. Keep original names and values. For a wide table, show selected columns and name that selection. |
 
-Data origin and access are separate: a contributor's own dataset may be offered publicly or shared with agreed recipients. State the arrangement the contributor or custodian offers, including attribution and any relevant use or onward-sharing conditions. Details still being arranged can be marked “to be agreed with the maintainers.”
+### Origin and collection
 
-The PR records the dataset description and sharing arrangement. Data files are delivered through that arrangement. For non-public files, coordinate review and transfer directly with the maintainers rather than attaching them to the public PR.
+| Required item | What to include |
+| --- | --- |
+| **Original collection** | Study or collecting team, setting and collection period, with supporting sources. |
+| **Supplied version and coverage** | Provider reference, release or download date and original download link. State which tables, samples and measurement periods are included; note relevant release materials left out of the submission and why. |
+| **Related data** | Check existing entries for the same study or overlapping samples. Link any matches and describe whether they are another copy, version, subset or supplement. Note uncertain relationships directly. |
+| **Observed units and design** | Who or what was observed; recruitment or sampling, groups, weights and treatment assignment where applicable. Identify the files, columns and values that distinguish these groups or records. |
+| **Measurement timing** | Connect measurement times, repeated observations, follow-up and censoring to the relevant columns or documented collection schedule. State unavailable details directly. |
 
-List the supporting materials available now: variable descriptions, collection notes, loading scripts, notebooks or existing preparation code. They can be linked, included in the description, or provided with the data. State what has already been prepared and what you plan to provide next.
+### Data contents
 
-## 5. Submit and review the entry
+| Required item | What to include |
+| --- | --- |
+| **Files** | Relative ZIP download link and file size. List each data member's path, format, row/column counts and row meaning. |
+| **Identifiers and table links** | Record identifiers and uniqueness; for multiple tables, give the join keys and one-to-one or one-to-many relationships. State when identifiers are absent. |
+| **Field dictionary** | Original field names, meanings, units and value codes. Explain shared missing-value conventions once. For many fields, summarize groups and link the complete codebook. |
+| **Preparation and checks** | Upstream processing, packaging for this contribution, and findings from reading the files: missing values, identifiers and notable data issues. |
+| **Open questions** | A descriptive subheading and short paragraph for each unresolved issue: what is known, what needs clarification and why it matters. Use “None identified” when appropriate. |
 
-Copy the [template](../../website/data-submissions/real-data/TEMPLATE.md) into `website/data-submissions/real-data/submissions/<dataset-slug>.md`. Use a lowercase, hyphenated filename and keep the four sections:
+### Sharing and available materials
 
-1. Dataset overview
-2. Origin and collection
-3. Data contents
-4. Sharing and available materials
+| Required item | What to include |
+| --- | --- |
+| **Use and redistribution** | License or permission for the included copy, required attribution and sharing conditions. |
+| **Documentation** | Codebooks, collection notes, publications or code. Reuse earlier references when sufficient. |
+| **Reading instructions** | For tabular data, include minimal runnable code in the proposal to read the ZIP and parse its tables. State dependencies, working directory, member paths, encoding, delimiter or worksheet, and missing-value handling. |
 
-Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE/real-data.md) to introduce the dataset and proposed sharing arrangement. A standard proposal adds or updates one dataset entry.
+## 3. Check and submit
 
-Reviewers consider the dataset's research value, whether the origin and contents are understandable, and how the proposed sharing can be carried out. The contributor and maintainers can complete documentation and agree on the data-delivery details in the review process. Once collected, the entry provides a common reference for future research and data preparation.
+### Step 1 — Prepare the dataset folder
 
-### Wording for a contributor's own data
+Create `website/data-submissions/real-data/submissions/<dataset-id>/`. Copy the [proposal template](../../website/data-submissions/real-data/TEMPLATE.md) into it as `<dataset-id>.md`, complete Section 2's requirements, and place `<dataset-id>.zip` beside it.
 
-The following is a fill-in illustration:
+### Step 2 — Check the proposal and ZIP
 
-> Our team collected this dataset during [period] as part of [project/purpose]. Each record represents [unit], and the dataset includes [main information]. We can provide [files or access] for [intended use/recipients]. Delivery will be coordinated through [contact or arrangement]. The accompanying materials include [variable descriptions, collection notes or code].
+From the repository root, run the following command, replacing `<dataset-id>` with your folder name:
 
-The [Mayo PBC example](../../website/data-submissions/real-data/EXAMPLE.md) illustrates the open-download route. The same template supports directly contributed and permission-based data.
+```bash
+python3 website/scripts/check_data_contribution.py \
+  --track real-data \
+  --local-file website/data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.md \
+  --check-package
+```
+
+This checks **the required proposal sections, unfinished template prompts, matching folder/file names and ZIP structure and size**. Fix any errors. Check the ZIP's size in your file manager, run the proposal's reading instructions and confirm that the preview matches the data.
+
+### Step 3 — Submit one dataset per PR
+
+Commit the dataset folder on your contribution branch and open a PR against the repository's `main`. **Use the [real-data PR description template](../../.github/PULL_REQUEST_TEMPLATE/real-data.md)**, link the proposal and ZIP, and complete its checklist.
+
+In **Files changed**, confirm that the PR contains **one dataset folder with its proposal and original-data ZIP**. Check **Website data contribution precheck** and address review comments in the same PR.
+
+**Updates:** documentation corrections may change only the existing proposal. If the data change, update the ZIP, source version and affected descriptions together.
