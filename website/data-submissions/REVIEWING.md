@@ -4,7 +4,7 @@
 
 1. A maintainer checks the PR scope and the **Website data contribution precheck** result, then requests a GitHub review from someone familiar with the domain and design. Add a reproducibility reviewer when the design or access procedure warrants it.
 2. The reviewer checks the items below and uses **Request changes** for actionable revisions or **Approve** when satisfied. Ask the author to revise the same PR.
-3. A maintainer checks sharing permissions before merging. The merged proposal records the contribution in the repository. Track inclusion and leaderboard release require a separate evaluation decision.
+3. A maintainer checks sharing permissions before merging. The merged proposal records the contribution in the repository.
 
 ## Scientific and reproducibility checklist
 
@@ -15,13 +15,34 @@
 - **DAG and equations.** For simulations in causal inference domains, check the directed edges among substantive variables, including shared latent parents and scenario-specific changes, and verify that the PR preview shows the declared arrows. For all simulations, verify that the PR preview contains the complete structural equations from the case file.
 - **Simulation.** Are all variables defined, and do the structural equations specify every draw, transformation and dependency? Can the reviewer generate at least one table from a known configuration and check the estimand and reference value? Is each empirical calibration or design choice documented?
 - **Equation table.** Check that the table covers each referenced variable, index, function and parameter. Verify that nuisance functions and arm means have explicit formulas with shareable coefficients substituted. Check fixed settings or scenario grids and their provenance. Identify the published settings and the settings used in the run. For random parameters, verify the distributions, hyperparameter values, support or truncation, draw level, sharing and dependencies. Review protected run settings through the agreed channel.
-- **Real data.** Is the dataset useful for future research? Are its origin, collection process, contents and main fields clearly described? Check the five-row preview against the described version when available, including any selected columns or masking. Review the proposed sharing arrangement and materials, whether the data are public, available by application or contributed directly. Coordinate non-public review with the contributor. Dataset entries do not require a fixed research question, domain label, causal diagram or reference effect.
+- **Real data.** Review the source-data entry using the checklist below.
 - **Benchmark (when proposed).** Is the proposed comparison feasible with the documented input and output? Does the proposed metric match what repeated simulated draws or a real study can establish?
 - **Sharing.** Are the public summary and links authorized for release? Keep protected materials in the agreed private review channel. For simulations, check exact evaluation seeds, parameter files and case-specific truths there.
 
 Treat the automated check as structural feedback. Scientific accuracy, access terms and confidentiality require human verification. Review contributed code in an isolated environment without credentials or protected evaluation files.
 
 For an existing PR whose Case file retains source notation, list its one-to-one symbol substitutions under `## Causal design preview` before the DAG. For example, write `**Case file notation.**` followed by one inline code span containing `U -> X, U_i -> X_i, u -> x`. List each changed equation token, including its index when the token has one. Omit a legacy noise node only when it is an independent source with one child, and explain this in the preview.
+
+## Real-data entry review
+
+Use the [collection guide](../../dgp-submissions/docs/REAL_DATA_PROBLEM.md) and [template](real-data/TEMPLATE.md).
+
+- **Format, paths and PR scope.** A new dataset PR contains exactly one `<dataset-id>.md` and one `<dataset-id>.zip` in the matching `website/data-submissions/real-data/submissions/<dataset-id>/` folder. Check the four proposal sections and the precheck result. A documentation-only correction may leave the existing ZIP unchanged.
+- **Data delivery.** Open the ZIP and confirm that it contains the original data and accompanying documentation listed in the proposal.
+- **Source and coverage.** Check the original collection, provider, supplied version, archive member paths and size. Confirm which tables, samples and measurement periods are included and why any relevant materials from that release were omitted. Check relationships to existing entries from the same study or overlapping samples.
+- **Collection and fields.** Trace sampling or assignment, groups, timing and follow-up to source documentation and the corresponding files, columns and values. Check meanings, units, missing-value codes, record identifiers and join relationships.
+- **Preparation and reading.** Review prior filtering, imputation or recoding. Run the proposal's reading code with its stated dependencies and compare the tables and preview. Record concrete findings in the proposal.
+- **Use and redistribution.** Check that the terms permit the stated access and repository inclusion, and that attribution and any supplied license notices are retained.
+- **Clarity.** Keep each fact in one relevant section. Use tables for comparable information and descriptive paragraphs for open questions.
+
+Before approval, confirm that the data can be read, the observation units and key fields can be interpreted, and the sharing terms permit inclusion. Handle unresolved questions according to their effect:
+
+| Finding | Review action |
+| --- | --- |
+| Key column meanings, value codes or table relationships are unclear or contradictory | Request clarification or corrections before approval. |
+| Collection details such as measurement dates or sampling information are unavailable | Record what is missing, which interpretations remain supported and which uses depend on the missing information. Judge the documented data on that basis. |
+
+Contributors supply the data and collection context; maintainers can help with file checks.
 
 [Submission guide](README.md)
 

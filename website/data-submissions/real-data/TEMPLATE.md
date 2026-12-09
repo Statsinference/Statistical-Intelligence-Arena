@@ -2,15 +2,11 @@
 
 ## Dataset overview
 
-- **Dataset and context.** [TODO: Introduce the dataset and the real-world setting it records.]
-- **Research value.** [TODO: Briefly explain the features that make it worth collecting.]
-- **Your connection and current status.** [TODO: Describe your role, such as collector, custodian, collaborator or recommender, and the current state of the data/materials.]
-
-<!-- Optional: add possible research uses or links to related dataset entries. -->
+[TODO: In a short paragraph, describe the data, their research value and your connection to the contribution.]
 
 ### Data preview (first five rows)
 
-[TODO: Show the first five rows of the version offered, with original column names. Name the file/table and any selected columns. For a non-public dataset, use a preview suitable for the PR or state that it will be shared with the maintainers through the agreed route. Note any masking.]
+[TODO: Name the included file and show its first five rows in source order. Keep original names and values, and state selected columns or masking.]
 
 | [TODO: Column 1] | [TODO: Column 2] | [TODO: Column 3] |
 | --- | --- | --- |
@@ -22,23 +18,57 @@
 
 ## Origin and collection
 
-- **Origin.** [TODO: Identify the collecting team, institution, project or existing source. For data you collect or hold, describe it directly; for an existing source, link its documentation where available.]
-- **Collection process.** [TODO: Explain the purpose, setting, period, observed units and how the records were obtained. Include relevant sampling, assignment or follow-up details.]
-- **Version or portion offered.** [TODO: Identify the release, files or extract being contributed and its relation to the original collection.]
+| Item | Description and sources |
+| --- | --- |
+| **Original collection** | [TODO: Study/team, setting and collection period; cite the study or collection account.] |
+| **Supplied version and coverage** | [TODO: Provider reference, release/download date and original download link. State included tables, samples and measurement periods; note relevant release materials left out of the submission and why.] |
+| **Related data** | [TODO: Check existing entries for the same study or overlapping samples. Link matches and explain copy/version/subset/supplement relationships. State when none are found or a relationship is uncertain.] |
+| **People or units observed** | [TODO: Recruitment/sampling, groups, weights and assignment/exposure where relevant. Give the files, columns and values used to identify the described groups or records.] |
+| **Measurements and follow-up** | [TODO: Connect measurement timing, repeated observations, follow-up and censoring to columns or a documented collection schedule. State unavailable details.] |
 
 ## Data contents
 
-- **Structure and size.** [TODO: State the observation unit, files/tables, formats and size. Approximate or provisional counts are welcome when labeled.]
+### Files
 
-| Field(s) | Meaning and units/coding | Timing or structural role, where relevant |
+**ZIP download:** [TODO: Add a relative link to <dataset-id>.zip.]
+
+| Data file inside ZIP | Contents |
+| --- | --- |
+| [TODO: Exact member path, preserving the original filename.] | [TODO: Format, rows/columns and what each row represents.] |
+
+**Record identifiers and links.** [TODO: Identifier columns and uniqueness. For multiple tables, give join keys and one-to-one or one-to-many relationships; explain if identifiers are absent.]
+
+**ZIP size:** [TODO: File size shown in your file manager, including units.]
+
+### Field dictionary
+
+[TODO: State shared missing-value conventions and measurement timing. Link the codebook.]
+
+| Field | Meaning and units | Values or notes |
 | --- | --- | --- |
-| [TODO: Names or field groups] | [TODO: Definitions] | [TODO: Relevant identifiers, times, groups, follow-up or other structure] |
+| [TODO: Original field name or group.] | [TODO: Definition and units.] | [TODO: Codes or field-specific details.] |
 
-- **Preparation and useful notes.** [TODO: Summarize preparation already performed and practical details such as missing-value conventions or table links. “No preparation performed” is acceptable.]
+### Preparation and data notes
+
+| Item | Details |
+| --- | --- |
+| **Upstream preparation** | [TODO: Known filtering, imputation, recoding or derived variables; link earlier files or code.] |
+| **This contribution** | [TODO: Explain how the original files were packaged into the ZIP and confirm that their contents are unchanged.] |
+| **File checks and findings** | [TODO: Summarize readability, missingness, identifier checks and notable issues without repeating the file list. Name the portion inspected if partial.] |
+
+### Open questions
+
+#### [TODO: A descriptive question, such as “When were the measurements taken?”]
+
+[TODO: Explain what is known, what remains unclear, why it matters and how to resolve it in one or two short paragraphs. Add headings for additional questions, or replace this example with “None identified.”]
 
 ## Sharing and available materials
 
-- **Sharing arrangement.** [TODO: Describe open download, access by application, direct contribution, access in a provider-managed environment, or another proposed arrangement.]
-- **Access or delivery.** [TODO: Give the link, application/contact route or proposed way to coordinate delivery with the maintainers.]
-- **Use and attribution.** [TODO: State the provider's terms or the scope of use you offer, including attribution and relevant onward-sharing conditions. Details may be marked “to be agreed with the maintainers.”]
-- **Supporting materials.** [TODO: List available variable definitions, collection notes, publications or code and how they will be provided. Brief descriptions can be included here. Note anything still being prepared.]
+| Item | Details |
+| --- | --- |
+| **Use and redistribution** | [TODO: License or permission for repository inclusion, required attribution and sharing conditions.] |
+| **Documentation** | [TODO: Links to codebooks, collection notes, publications or code. Reuse earlier references where sufficient.] |
+
+### How to read the included data
+
+[TODO: For tabular data, include minimal runnable code here to read the supplied ZIP and parse its tables. State dependencies, working directory, archive member paths, encoding, delimiter/header or worksheet, and missing-value handling.]

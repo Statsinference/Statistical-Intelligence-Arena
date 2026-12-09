@@ -1,7 +1,9 @@
 import base64
 import re
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 
@@ -10,6 +12,7 @@ sys.path.insert(0, str(SITE / "scripts"))
 from check_data_contribution import (  # noqa: E402
     ValidationError,
     check_changes,
+    check_local_package,
     check_pull_request,
     parse_preview_dag,
     read_git_markdown,
@@ -23,6 +26,7 @@ REAL = "real-data"
 BASE_REPO = "Statsinference/statsinference.github.io"
 RESEARCH_REPO = "Statsinference/Statistical-Intelligence-Arena"
 PATH = f"data-submissions/{SIMULATED}/submissions/teaching-case.md"
+REAL_PATH = f"data-submissions/{REAL}/submissions/teaching-case/teaching-case.md"
 EDGES = "X -> M, M -> Y, X -> Y"
 EQUATION_PROSE = "M = X + E_M and Y = M + X + E_Y."
 EQUATIONS = ("M = X + E_M", "Y = M + X + E_Y")
@@ -625,10 +629,68 @@ class PRPathTests(unittest.TestCase):
         for status in ("added", "modified"):
             self.assertTrue(check_changes([{"filename": PATH, "status": status}], lambda _: proposal()))
 
-    def test_simulated_proposal_beside_guides_requires_submissions_folder(self):
-        path = "data-submissions/simulated-dgp/cate-rolling-yang-2014-gaussian-bump-v1.md"
-        with self.assertRaisesRegex(ValidationError, "Use data-submissions/<track>/submissions/"):
-            check_changes([{"filename": path, "status": "added"}], lambda _: self.fail("Read misplaced file"))
+    def test_real_proposal_accepts_its_matching_zip(self):
+        for prefix in ("", "website/"):
+            path = prefix + REAL_PATH
+            data_paths = [path.removesuffix(".md") + ".zip"]
+            changes = [{"filename": name, "status": "added"} for name in [path, *data_paths]]
+            inspected = []
+
+            def read(file):
+                self.assertEqual(file["filename"], path)
+                return proposal(REAL)
+
+            with self.subTest(prefix=prefix):
+                self.assertTrue(check_changes(changes, read, path_prefix=prefix,
+                                              check_data_file=lambda file: inspected.append(file["filename"])))
+                self.assertEqual(inspected, data_paths)
+
+    def test_real_data_scope_requires_one_proposal_and_matching_zip(self):
+        path = REAL_PATH
+        entry = {"filename": path, "status": "modified"}
+        raw = {"filename": path.removesuffix(".md") + ".zip", "status": "added"}
+        for changes in (
+            [raw],
+            [entry, raw, {"filename": path.replace("teaching-case", "another-case"), "status": "added"}],
+            [entry, {**raw, "filename": raw["filename"].replace("teaching-case", "another-case")}],
+            [entry, {**raw, "filename": path.removesuffix(".md") + "/cleaned/data.csv"}],
+            [entry, {**raw, "filename": path.removesuffix(".md") + "/raw/../data.csv"}],
+            [entry, {**raw, "filename": path.removesuffix(".md") + "/raw/data.csv"}],
+            [entry, {**raw, "status": "removed"}],
+            [entry, {**raw, "status": "renamed", "previous_filename": "old.csv"}],
+            [entry, raw, {"filename": "README.md", "status": "modified"}],
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ValidationError):
+                check_changes(changes, lambda _: self.fail("Read an out-of-scope submission"))
+
+    def test_new_real_proposal_requires_zip_but_existing_proposal_can_be_corrected(self):
+        path = REAL_PATH
+        with self.assertRaisesRegex(ValidationError, "matching ZIP"):
+            check_changes([{"filename": path, "status": "added"}], lambda _: proposal(REAL))
+        self.assertTrue(check_changes([{"filename": path, "status": "modified"}], lambda _: proposal(REAL)))
+
+    def test_real_folder_and_proposal_names_must_match(self):
+        for path in (
+            "data-submissions/real-data/submissions/teaching-case.md",
+            "data-submissions/real-data/submissions/other-case/teaching-case.md",
+            "data-submissions/real-data/submissions/teaching-case/other-case.md",
+        ):
+            changes = [{"filename": name, "status": "added"}
+                       for name in (path, path.removesuffix(".md") + ".zip")]
+            with self.subTest(path=path), self.assertRaises(ValidationError):
+                check_changes(changes, lambda _: self.fail("Read a misplaced proposal"),
+                              check_data_file=lambda _: self.fail("Read a misplaced ZIP"))
+
+    def test_existing_flat_real_proposal_can_still_be_corrected(self):
+        path = "data-submissions/real-data/submissions/teaching-case.md"
+        self.assertTrue(check_changes([{"filename": path, "status": "modified"}], lambda _: proposal(REAL)))
+
+    def test_proposal_beside_guides_requires_submissions_folder(self):
+        for track in (SIMULATED, REAL):
+            path = f"data-submissions/{track}/teaching-case.md"
+            with self.subTest(track=track), self.assertRaisesRegex(
+                    ValidationError, "Use data-submissions/<track>/submissions/"):
+                check_changes([{"filename": path, "status": "added"}], lambda _: self.fail("Read misplaced file"))
 
     def test_research_repo_proposal_requires_website_prefix(self):
         change = [{"filename": PATH, "status": "added"}]
@@ -664,6 +726,49 @@ class PRPathTests(unittest.TestCase):
         for changes in candidates:
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
                 check_changes(changes, lambda _: self.fail("Read disallowed file"))
+
+
+class LocalPackageTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+        self.path = self.root / ("website/" + REAL_PATH)
+        self.path.parent.mkdir(parents=True)
+        self.path.write_bytes(proposal(REAL))
+        self.archive = self.path.with_suffix(".zip")
+        with zipfile.ZipFile(self.archive, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("Original Data.csv", "id,value\n1,2\n")
+
+    def test_reads_package_without_extracting_members(self):
+        check_local_package(self.path, repository_root=self.root)
+        self.assertEqual(sorted(p.name for p in self.path.parent.iterdir()),
+                         ["teaching-case.md", "teaching-case.zip"])
+
+    def test_rejects_wrong_submission_path(self):
+        for path in (self.root / "teaching-case.md", self.path.with_name("Teaching-Case.md"),
+                     self.path.parent.parent / self.path.name,
+                     self.path.parent.with_name("other-case") / self.path.name):
+            with self.subTest(path=path), self.assertRaisesRegex(ValidationError, "submissions"):
+                check_local_package(path, repository_root=self.root)
+
+    def test_rejects_missing_zip_and_malformed_proposal(self):
+        self.path.write_text("# Missing sections\n")
+        with self.assertRaises(ValidationError):
+            check_local_package(self.path, repository_root=self.root)
+        self.path.write_bytes(proposal(REAL))
+        self.archive.unlink()
+        with self.assertRaisesRegex(ValidationError, "ZIP"):
+            check_local_package(self.path, repository_root=self.root)
+
+    def test_rejects_invalid_or_empty_zip(self):
+        self.archive.write_bytes(b"This is not a ZIP archive.")
+        with self.assertRaisesRegex(ValidationError, "ZIP"):
+            check_local_package(self.path, repository_root=self.root)
+        with zipfile.ZipFile(self.archive, "w"):
+            pass
+        with self.assertRaisesRegex(ValidationError, "ZIP"):
+            check_local_package(self.path, repository_root=self.root)
 
 
 class GitHubAdapterTests(unittest.TestCase):
@@ -722,11 +827,34 @@ class GitHubAdapterTests(unittest.TestCase):
             check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/", require_preview=True)
 
     def test_real_data_pr_passes_without_preview_when_preview_enforcement_is_enabled(self):
-        path = "website/" + PATH.replace(SIMULATED, REAL)
-        self.set_case(RESEARCH_REPO, path, proposal(REAL))
+        self.set_real_data_package()
         self.assertTrue(check_pull_request(
             self.event, self.endpoints.__getitem__, path_prefix="website/", require_preview=True,
         ))
+
+    def set_real_data_package(self):
+        path = "website/" + REAL_PATH
+        self.set_case(RESEARCH_REPO, path, proposal(REAL))
+        endpoint = f"repos/{RESEARCH_REPO}"
+        raw = {"filename": path.removesuffix(".md") + ".zip",
+               "status": "added", "sha": "f" * 40}
+        self.endpoints[f"{endpoint}/pulls/10"]["changed_files"] = 2
+        self.endpoints[f"{endpoint}/pulls/10/files?per_page=100&page=1"].append(raw)
+        leaf = {"path": "teaching-case.zip", "type": "blob", "mode": "100644",
+                "sha": "f" * 40, "size": 100_000}
+        self.endpoints[f"{endpoint}/git/trees/{'5' * 40}"]["tree"].append(leaf)
+        return leaf
+
+    def test_real_package_checks_zip_metadata_without_downloading_payload(self):
+        self.set_real_data_package()
+        self.assertTrue(check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/"))
+
+    def test_real_package_rejects_symlink_executable_empty_or_oversized_data(self):
+        for mutation in ({"mode": "120000"}, {"mode": "100755"}, {"size": 0},
+                         {"size": 100 * 1024 * 1024 + 1}, {"sha": "b" * 40}):
+            self.set_real_data_package().update(mutation)
+            with self.subTest(mutation=mutation), self.assertRaises(ValidationError):
+                check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/")
 
     def test_pr_precheck_accepts_no_dag_without_domain_and_still_checks_equations(self):
         self.set_case(RESEARCH_REPO, "website/" + PATH, graphless_case())
