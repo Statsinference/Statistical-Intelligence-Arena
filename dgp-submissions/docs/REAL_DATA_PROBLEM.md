@@ -31,10 +31,31 @@ Follow the [proposal template](../../website/data-submissions/real-data/TEMPLATE
 | --- | --- |
 | **Dataset overview** | What the data record, their research value and your connection to the contribution. Show the first five source records in file order; identify any selected columns. |
 | **Origin and collection** | Original study, provider, version and coverage; observed units and collection design. Explain sampling, assignment and measurement timing where applicable. Check for related or overlapping submissions. |
-| **Data contents** | Map source files to output tables, with dimensions, row meanings and linking keys. Explain source processing, your parsing choices and observed issues; link `dataset.py` for the field dictionary. |
+| **Data contents** | Map each output table to its source and give its size, role and row meaning. Explain how multiple tables relate, document source processing and data issues, and link `dataset.py` for the field dictionary. |
 | **Sharing and available materials** | Access and reuse terms, attribution, supporting documentation, additional reader dependencies and runnable build/load instructions. |
 
 Cite evidence beside each claim and state when relevant information is unavailable. Use tables for comparable facts and a descriptive subheading with a short paragraph for each open question. **Record each fact once:** maintain field definitions in `dataset.py`; use the proposal for their evidence and interpretation.
+
+### Describe tables and their relationships
+
+Use one row in the proposal's table map per output table. Give the **source location** (file and, where applicable, archive member, sheet or block), **output name**, **row and column counts**, and **role and row meaning**. A role explains what the table contributes, such as observations, descriptions of codes, or a companion sample.
+
+When there are multiple tables, add **Table relationships** below the identifiers:
+
+- **Tables connected by keys.** Name the tables and key columns on both sides. Explain whether one row can match one or several rows on the other side. Report what you checked, including any duplicate lookup keys or unmatched records.
+- **Tables aligned by position.** Identify the pairs and the source ordering that aligns them. Explain how you verified the alignment.
+- **Tables without a documented link.** Explain how they differ, for example by cohort, sample or time window. State whether overlap is known and whether the release provides a way to match records.
+
+The Diabetes 130-US Hospitals package reads one encounter file and the three blocks of `IDS_mapping.csv` as four output tables. [Original UCI release](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008)
+
+| Output table | What one row represents | How it relates to the other tables |
+| --- | --- | --- |
+| `encounters` | One inpatient stay | Contains the three codes below. `encounter_id` identifies the stay, and `patient_nbr` groups stays for the same patient. |
+| `admission_type_codes` | One category for how the admission was classified, such as Emergency or Elective | Explains `encounters.admission_type_id` through `admission_type_id`. |
+| `admission_source_codes` | One admission source, such as physician referral or transfer from another hospital | Explains `encounters.admission_source_id` through `admission_source_id`. |
+| `discharge_disposition_codes` | One category for where the patient went or their recorded status at discharge | Explains `encounters.discharge_disposition_id` through `discharge_disposition_id`. |
+
+Each stay matches one row in each lookup table, and many stays can share the same code. All observed encounter codes match in this release.
 
 ## 3. Complete `dataset.py`
 
@@ -55,7 +76,7 @@ Start from the [Python template](../../website/data-submissions/real-data/DATASE
 
 **Preserve source meaning:**
 
-- Retain observations, source identifiers, column names and order, including repeated measurements. Keep separate tables and describe their linking keys.
+- Retain observations, source identifiers, column names and order, including repeated measurements. Keep distinct source tables separate and describe their relationships in the proposal.
 - Declare missing markers from the source documentation and explain any transformation in the proposal.
 - Declare all downloads in `downloads`; have `read_tables(paths)` read the supplied local paths. List additional reader dependencies in the proposal.
 
@@ -102,7 +123,7 @@ print(data.describe())
 print(records.head())
 ```
 
-Read the generated `report.md`. Confirm that **row counts and source columns are retained**, allowing for the added `_record_id`, and that the first five records match the proposal's preview after declared type and missing-value conversions. Check each table, and summarize missingness, repeated rows and unresolved findings in the proposal.
+Read the generated `report.md`. Confirm that **row counts and source columns are retained**, allowing for the added `_record_id`, and that the first five records match the proposal's preview after declared type and missing-value conversions. Check each table and verify any links described in the proposal. Summarize missingness, repeated rows and unresolved findings.
 
 ## 5. Submit one dataset per PR
 
