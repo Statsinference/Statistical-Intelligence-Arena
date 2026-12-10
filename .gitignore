@@ -1,0 +1,11 @@
+/.venv-real-data/
+/raw-cache/
+/data-warehouse/
+/website/data-submissions/real-data/raw-cache/
+/website/data-submissions/real-data/data-warehouse/
+/website/data-submissions/real-data/*.egg-info/
+/website/data-submissions/real-data/build/
+/website/data-submissions/real-data/dist/
+__pycache__/
+.pytest_cache/
+.DS_Store

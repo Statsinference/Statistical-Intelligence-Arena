@@ -3,7 +3,6 @@ import re
 import sys
 import tempfile
 import unittest
-import zipfile
 from pathlib import Path
 
 
@@ -18,6 +17,7 @@ from check_data_contribution import (  # noqa: E402
     read_git_markdown,
     required_sections,
     validate_markdown,
+    validate_definition,
 )
 
 
@@ -27,6 +27,22 @@ BASE_REPO = "Statsinference/statsinference.github.io"
 RESEARCH_REPO = "Statsinference/Statistical-Intelligence-Arena"
 PATH = f"data-submissions/{SIMULATED}/submissions/teaching-case.md"
 REAL_PATH = f"data-submissions/{REAL}/submissions/teaching-case/teaching-case.md"
+DEFINITION = b'''from real_data.schema import DatasetDefinition, Download, Field, TableSpec, read_csv_table
+DATASET = DatasetDefinition(
+    dataset_id="teaching-case", version="1.0.0", title="Teaching case",
+    description="One observation per row", homepage="https://example.org/data",
+    license="CC0-1.0", license_url="https://creativecommons.org/publicdomain/zero/1.0/",
+    citation="Example source", download_description="Read the original CSV.",
+    downloads=(Download("data.csv", "https://example.org/data.csv", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),),
+    tables=(TableSpec("records", "data.csv", "One observation", (Field("value", "number", "Value"),)),),
+)
+def read_tables(paths):
+    return {table.name: read_csv_table(paths, table) for table in DATASET.tables}
+'''
+
+
+def real_package(_path, _changes):
+    return {"teaching-case.md": proposal(REAL), "dataset.py": DEFINITION}
 EDGES = "X -> M, M -> Y, X -> Y"
 EQUATION_PROSE = "M = X + E_M and Y = M + X + E_Y."
 EQUATIONS = ("M = X + E_M", "Y = M + X + E_Y")
@@ -261,7 +277,9 @@ class MarkdownTests(unittest.TestCase):
     def test_published_examples_and_unfilled_templates(self):
         for track in (SIMULATED, REAL):
             directory = SITE / "data-submissions" / track
-            validate_markdown((directory / "EXAMPLE.md").read_bytes(), track)
+            example = directory / "EXAMPLE.md" if track == SIMULATED else (
+                directory / "submissions/heart-failure-clinical-records-uci-519/heart-failure-clinical-records-uci-519.md")
+            validate_markdown(example.read_bytes(), track)
             with self.assertRaises(ValidationError):
                 validate_markdown((directory / "TEMPLATE.md").read_bytes(), track)
 
@@ -629,61 +647,85 @@ class PRPathTests(unittest.TestCase):
         for status in ("added", "modified"):
             self.assertTrue(check_changes([{"filename": PATH, "status": status}], lambda _: proposal()))
 
-    def test_real_proposal_accepts_its_matching_zip(self):
+    def test_real_proposal_accepts_its_definition_and_single_file_updates(self):
         for prefix in ("", "website/"):
             path = prefix + REAL_PATH
-            data_paths = [path.removesuffix(".md") + ".zip"]
-            changes = [{"filename": name, "status": "added"} for name in [path, *data_paths]]
-            inspected = []
+            definition = path.rsplit("/", 1)[0] + "/dataset.py"
+            for changes in (
+                [{"filename": name, "status": "added"} for name in (path, definition)],
+                [{"filename": path, "status": "modified"}],
+                [{"filename": definition, "status": "modified"}],
+            ):
+                with self.subTest(changes=changes):
+                    self.assertTrue(check_changes(changes, lambda _: self.fail("Real data uses full package"),
+                                                  path_prefix=prefix, read_real_package=real_package))
 
-            def read(file):
-                self.assertEqual(file["filename"], path)
-                return proposal(REAL)
-
-            with self.subTest(prefix=prefix):
-                self.assertTrue(check_changes(changes, read, path_prefix=prefix,
-                                              check_data_file=lambda file: inspected.append(file["filename"])))
-                self.assertEqual(inspected, data_paths)
-
-    def test_real_data_scope_requires_one_proposal_and_matching_zip(self):
+    def test_real_scope_rejects_multiple_datasets_raw_files_and_unrelated_changes(self):
         path = REAL_PATH
-        entry = {"filename": path, "status": "modified"}
-        raw = {"filename": path.removesuffix(".md") + ".zip", "status": "added"}
-        for changes in (
-            [raw],
-            [entry, raw, {"filename": path.replace("teaching-case", "another-case"), "status": "added"}],
-            [entry, {**raw, "filename": raw["filename"].replace("teaching-case", "another-case")}],
-            [entry, {**raw, "filename": path.removesuffix(".md") + "/cleaned/data.csv"}],
-            [entry, {**raw, "filename": path.removesuffix(".md") + "/raw/../data.csv"}],
-            [entry, {**raw, "filename": path.removesuffix(".md") + "/raw/data.csv"}],
-            [entry, {**raw, "status": "removed"}],
-            [entry, {**raw, "status": "renamed", "previous_filename": "old.csv"}],
-            [entry, raw, {"filename": "README.md", "status": "modified"}],
+        entry = {"filename": path, "status": "added"}
+        definition = {"filename": path.rsplit("/", 1)[0] + "/dataset.py", "status": "added"}
+        for extra in (
+            {"filename": path.replace("teaching-case", "another-case"), "status": "added"},
+            {**definition, "filename": definition["filename"].replace("teaching-case", "another-case")},
+            {"filename": path.removesuffix(".md") + ".zip", "status": "added"},
+            {"filename": path.rsplit("/", 1)[0] + "/data.csv", "status": "added"},
+            {"filename": path.rsplit("/", 1)[0] + "/data.parquet", "status": "added"},
+            {"filename": "README.md", "status": "modified"},
         ):
-            with self.subTest(changes=changes), self.assertRaises(ValidationError):
-                check_changes(changes, lambda _: self.fail("Read an out-of-scope submission"))
+            with self.subTest(extra=extra), self.assertRaises(ValidationError):
+                check_changes([entry, definition, extra], lambda _: self.fail("Read invalid submission"),
+                              read_real_package=lambda *_: self.fail("Read invalid package"))
 
-    def test_new_real_proposal_requires_zip_but_existing_proposal_can_be_corrected(self):
-        path = REAL_PATH
-        with self.assertRaisesRegex(ValidationError, "matching ZIP"):
-            check_changes([{"filename": path, "status": "added"}], lambda _: proposal(REAL))
-        self.assertTrue(check_changes([{"filename": path, "status": "modified"}], lambda _: proposal(REAL)))
-
-    def test_real_folder_and_proposal_names_must_match(self):
-        for path in (
-            "data-submissions/real-data/submissions/teaching-case.md",
-            "data-submissions/real-data/submissions/other-case/teaching-case.md",
-            "data-submissions/real-data/submissions/teaching-case/other-case.md",
-        ):
-            changes = [{"filename": name, "status": "added"}
-                       for name in (path, path.removesuffix(".md") + ".zip")]
+    def test_new_real_entry_requires_both_files_in_the_pr(self):
+        for path in (REAL_PATH, REAL_PATH.rsplit("/", 1)[0] + "/dataset.py"):
             with self.subTest(path=path), self.assertRaises(ValidationError):
-                check_changes(changes, lambda _: self.fail("Read a misplaced proposal"),
-                              check_data_file=lambda _: self.fail("Read a misplaced ZIP"))
+                check_changes([{"filename": path, "status": "added"}], lambda _: proposal(REAL),
+                              read_real_package=real_package)
 
-    def test_existing_flat_real_proposal_can_still_be_corrected(self):
-        path = "data-submissions/real-data/submissions/teaching-case.md"
-        self.assertTrue(check_changes([{"filename": path, "status": "modified"}], lambda _: proposal(REAL)))
+    def test_updates_require_both_files_in_the_final_folder(self):
+        change = {"filename": REAL_PATH, "status": "modified"}
+        for package in ({"teaching-case.md": proposal(REAL)}, {"dataset.py": DEFINITION},
+                        {**real_package(None, None), "teaching-case.zip": b"old data"}):
+            with self.subTest(package=list(package)), self.assertRaises(ValidationError):
+                check_changes([change], lambda _: proposal(REAL), read_real_package=lambda *_: package)
+
+    def test_source_package_requires_the_current_four_section_proposal(self):
+        legacy = ("# Legacy case\n" + "".join("\n## " + heading + "\nDescription.\n"
+                  for heading in required_sections(REAL, legacy=True))).encode()
+        package = {"teaching-case.md": legacy, "dataset.py": DEFINITION}
+        with self.assertRaises(ValidationError):
+            check_changes([{"filename": REAL_PATH, "status": "modified"}], lambda _: legacy,
+                          read_real_package=lambda *_: package)
+
+    def test_generated_cache_or_packages_cannot_be_submitted_without_a_proposal(self):
+        for prefix in ("", "website/"):
+            for folder in ("raw-cache", "data-warehouse"):
+                path = prefix + f"data-submissions/real-data/{folder}/teaching-case/data.parquet"
+                with self.subTest(path=path), self.assertRaises(ValidationError):
+                    check_changes([{"filename": path, "status": "added"}], lambda _: b"", path_prefix=prefix)
+
+    def test_migration_can_remove_only_its_own_old_zip(self):
+        changes = [
+            {"filename": REAL_PATH, "status": "modified"},
+            {"filename": REAL_PATH.rsplit("/", 1)[0] + "/dataset.py", "status": "added"},
+            {"filename": REAL_PATH.removesuffix(".md") + ".zip", "status": "removed"},
+        ]
+        self.assertTrue(check_changes(changes, lambda _: proposal(REAL), read_real_package=real_package))
+        changes[-1]["filename"] = changes[-1]["filename"].replace("teaching-case", "another-case")
+        with self.assertRaises(ValidationError):
+            check_changes(changes, lambda _: proposal(REAL), read_real_package=real_package)
+
+    def test_real_paths_and_statuses_must_match_the_two_file_layout(self):
+        for path, status in (
+            ("data-submissions/real-data/submissions/teaching-case.md", "modified"),
+            ("data-submissions/real-data/submissions/other-case/teaching-case.md", "added"),
+            (REAL_PATH, "removed"),
+            (REAL_PATH, "renamed"),
+            (REAL_PATH.rsplit("/", 1)[0] + "/dataset.py", "removed"),
+        ):
+            with self.subTest(path=path, status=status), self.assertRaises(ValidationError):
+                check_changes([{"filename": path, "status": status}], lambda _: proposal(REAL),
+                              read_real_package=real_package)
 
     def test_proposal_beside_guides_requires_submissions_folder(self):
         for track in (SIMULATED, REAL):
@@ -728,6 +770,26 @@ class PRPathTests(unittest.TestCase):
                 check_changes(changes, lambda _: self.fail("Read disallowed file"))
 
 
+class DefinitionTests(unittest.TestCase):
+    def test_syntax_and_declarations_are_checked_without_execution(self):
+        validate_definition(DEFINITION + b'\nraise RuntimeError("Must never execute")\n', "teaching-case")
+
+    def test_rejects_invalid_or_incomplete_definitions(self):
+        cases = (
+            b"", b"\xff", b"DATASET = (", b"return 1", DEFINITION + b"\n# TODO: fill source\n",
+            DEFINITION.replace(b'dataset_id="teaching-case"', b'dataset_id="wrong-id"'),
+            DEFINITION.replace(b'version="1.0.0"', b'version="latest"'),
+            DEFINITION.replace(b'version="1.0.0"', b'version=get_version()'),
+            DEFINITION.replace(b'license="CC0-1.0",', b''),
+            DEFINITION.replace(b'def read_tables(paths):', b'def wrong_name(paths):'),
+            DEFINITION.replace(b'def read_tables(paths):', b'def read_tables(paths, required):'),
+            DEFINITION.replace(b'DATASET = DatasetDefinition(', b'DATASET = make_something('),
+        )
+        for raw in cases:
+            with self.subTest(raw=raw[:70]), self.assertRaises(ValidationError):
+                validate_definition(raw, "teaching-case")
+
+
 class LocalPackageTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -736,14 +798,12 @@ class LocalPackageTests(unittest.TestCase):
         self.path = self.root / ("website/" + REAL_PATH)
         self.path.parent.mkdir(parents=True)
         self.path.write_bytes(proposal(REAL))
-        self.archive = self.path.with_suffix(".zip")
-        with zipfile.ZipFile(self.archive, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("Original Data.csv", "id,value\n1,2\n")
+        self.definition = self.path.with_name("dataset.py")
+        self.definition.write_bytes(DEFINITION + b'\nraise RuntimeError("Must never execute")\n')
 
-    def test_reads_package_without_extracting_members(self):
+    def test_checks_source_files_without_importing_or_generating_data(self):
         check_local_package(self.path, repository_root=self.root)
-        self.assertEqual(sorted(p.name for p in self.path.parent.iterdir()),
-                         ["teaching-case.md", "teaching-case.zip"])
+        self.assertEqual(sorted(p.name for p in self.path.parent.iterdir()), ["dataset.py", "teaching-case.md"])
 
     def test_rejects_wrong_submission_path(self):
         for path in (self.root / "teaching-case.md", self.path.with_name("Teaching-Case.md"),
@@ -752,23 +812,35 @@ class LocalPackageTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaisesRegex(ValidationError, "submissions"):
                 check_local_package(path, repository_root=self.root)
 
-    def test_rejects_missing_zip_and_malformed_proposal(self):
+    def test_rejects_missing_definition_and_malformed_proposal(self):
         self.path.write_text("# Missing sections\n")
         with self.assertRaises(ValidationError):
             check_local_package(self.path, repository_root=self.root)
         self.path.write_bytes(proposal(REAL))
-        self.archive.unlink()
-        with self.assertRaisesRegex(ValidationError, "ZIP"):
+        self.definition.unlink()
+        with self.assertRaisesRegex(ValidationError, "dataset.py"):
             check_local_package(self.path, repository_root=self.root)
 
-    def test_rejects_invalid_or_empty_zip(self):
-        self.archive.write_bytes(b"This is not a ZIP archive.")
-        with self.assertRaisesRegex(ValidationError, "ZIP"):
+    def test_rejects_raw_data_and_generated_files(self):
+        for filename in ("teaching-case.zip", "raw.csv", "records.parquet", "build.json"):
+            extra = self.path.with_name(filename)
+            extra.write_bytes(b"extra file")
+            with self.subTest(filename=filename), self.assertRaises(ValidationError):
+                check_local_package(self.path, repository_root=self.root)
+            extra.unlink()
+
+    def test_rejects_symlink_and_executable_definition(self):
+        original = self.root / "original.py"
+        self.definition.rename(original)
+        self.definition.symlink_to(original)
+        with self.assertRaises(ValidationError):
             check_local_package(self.path, repository_root=self.root)
-        with zipfile.ZipFile(self.archive, "w"):
-            pass
-        with self.assertRaisesRegex(ValidationError, "ZIP"):
+        self.definition.unlink()
+        original.rename(self.definition)
+        self.definition.chmod(0o755)
+        with self.assertRaises(ValidationError):
             check_local_package(self.path, repository_root=self.root)
+
 
 
 class GitHubAdapterTests(unittest.TestCase):
@@ -836,22 +908,57 @@ class GitHubAdapterTests(unittest.TestCase):
         path = "website/" + REAL_PATH
         self.set_case(RESEARCH_REPO, path, proposal(REAL))
         endpoint = f"repos/{RESEARCH_REPO}"
-        raw = {"filename": path.removesuffix(".md") + ".zip",
+        raw = {"filename": path.rsplit("/", 1)[0] + "/dataset.py",
                "status": "added", "sha": "f" * 40}
         self.endpoints[f"{endpoint}/pulls/10"]["changed_files"] = 2
         self.endpoints[f"{endpoint}/pulls/10/files?per_page=100&page=1"].append(raw)
-        leaf = {"path": "teaching-case.zip", "type": "blob", "mode": "100644",
-                "sha": "f" * 40, "size": 100_000}
+        leaf = {"path": "dataset.py", "type": "blob", "mode": "100644",
+                "sha": "f" * 40, "size": len(DEFINITION)}
         self.endpoints[f"{endpoint}/git/trees/{'5' * 40}"]["tree"].append(leaf)
+        self.endpoints[f"{endpoint}/git/blobs/{'f' * 40}"] = {
+            "sha": "f" * 40, "encoding": "base64", "content": base64.b64encode(DEFINITION).decode(),
+        }
         return leaf
 
-    def test_real_package_checks_zip_metadata_without_downloading_payload(self):
+    def test_real_package_checks_definition_without_downloading_or_executing_data(self):
         self.set_real_data_package()
         self.assertTrue(check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/"))
 
+    def test_real_update_checks_unchanged_companion_at_immutable_head(self):
+        self.set_real_data_package()
+        endpoint = f"repos/{RESEARCH_REPO}"
+        changes = self.endpoints[f"{endpoint}/pulls/10/files?per_page=100&page=1"]
+        changes[:] = [{**changes[0], "status": "modified"}]
+        self.endpoints[f"{endpoint}/pulls/10"]["changed_files"] = 1
+        self.assertTrue(check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/"))
+        # A proposal-only update must still reject a broken, unchanged definition.
+        bad = b"DATASET = None"
+        self.endpoints[f"{endpoint}/git/trees/{'5' * 40}"]["tree"][1]["size"] = len(bad)
+        self.endpoints[f"{endpoint}/git/blobs/{'f' * 40}"]["content"] = base64.b64encode(bad).decode()
+        with self.assertRaisesRegex(ValidationError, "DATASET"):
+            check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/")
+
+    def test_real_python_only_update_and_legacy_zip_removal(self):
+        self.set_real_data_package()
+        endpoint = f"repos/{RESEARCH_REPO}"
+        changes = self.endpoints[f"{endpoint}/pulls/10/files?per_page=100&page=1"]
+        changes[:] = [{**changes[1], "status": "modified"}]
+        self.endpoints[f"{endpoint}/pulls/10"]["changed_files"] = 1
+        self.assertTrue(check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/"))
+        changes.append({"filename": "website/" + REAL_PATH.removesuffix(".md") + ".zip", "status": "removed"})
+        self.endpoints[f"{endpoint}/pulls/10"]["changed_files"] = 2
+        self.assertTrue(check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/"))
+
+    def test_real_pr_rejects_extra_head_files_even_when_unchanged(self):
+        self.set_real_data_package()
+        tree = self.endpoints[f"repos/{RESEARCH_REPO}/git/trees/{'5' * 40}"]
+        tree["tree"].append({"path": "raw.zip", "mode": "100644", "type": "blob", "sha": "d" * 40})
+        with self.assertRaisesRegex(ValidationError, "folder"):
+            check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/")
+
     def test_real_package_rejects_symlink_executable_empty_or_oversized_data(self):
         for mutation in ({"mode": "120000"}, {"mode": "100755"}, {"size": 0},
-                         {"size": 100 * 1024 * 1024 + 1}, {"sha": "b" * 40}):
+                         {"size": 256 * 1024 + 1}, {"sha": "b" * 40}):
             self.set_real_data_package().update(mutation)
             with self.subTest(mutation=mutation), self.assertRaises(ValidationError):
                 check_pull_request(self.event, self.endpoints.__getitem__, path_prefix="website/")

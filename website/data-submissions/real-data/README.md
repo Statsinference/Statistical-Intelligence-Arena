@@ -1,16 +1,22 @@
 # Real datasets for statistical research
 
-**One dataset per PR: one proposal (`.md`) and one ZIP of the original data (`.zip`).**
+**Submit one dataset per PR: one Markdown proposal and one `dataset.py`, in the same dataset folder.**
 
-| Prepare | Location |
-| --- | --- |
-| **Proposal** — copy the [template](TEMPLATE.md) and fill its four sections | `website/data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.md` |
-| **Original data ZIP** — preserve the provider's filenames and file contents | `website/data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.zip` |
+```text
+website/data-submissions/real-data/submissions/<dataset-id>/
+├── <dataset-id>.md
+└── dataset.py
+```
 
-Use one folder per dataset, with the same lowercase, hyphenated `<dataset-id>` for the folder and both files. Link the ZIP from the proposal and list its member paths and file size.
+| Prepare | Starting point | Contents |
+| --- | --- | --- |
+| **Proposal** | [Markdown template](TEMPLATE.md) | Collection context, source evidence, table relationships, data issues and sharing terms. |
+| **Source definition** | [Python template](DATASET_TEMPLATE.py) | Source URLs, package version, table schemas and the local-file reader. |
 
-Follow the [collection guide](../../../dgp-submissions/docs/REAL_DATA_PROBLEM.md) for **content requirements, the local check command and step-by-step PR submission**. Use the [real-data PR template](../../../.github/PULL_REQUEST_TEMPLATE/real-data.md).
+Choose an ID using lowercase letters, digits and hyphens. The folder name, proposal filename and `DATASET.dataset_id` must match.
 
-Examples: [heart-failure proposal](submissions/heart-failure-clinical-records-uci-519/heart-failure-clinical-records-uci-519.md) · [heart-failure ZIP](submissions/heart-failure-clinical-records-uci-519/heart-failure-clinical-records-uci-519.zip) · [PBC example](EXAMPLE.md) · [PBC ZIP](examples/mayo-pbc.zip).
+Follow the [collection guide](../../../dgp-submissions/docs/REAL_DATA_PROBLEM.md) to inspect the source, complete both files, and build, check and load the package locally. Then open one PR for the dataset using the [PR template](../../../.github/PULL_REQUEST_TEMPLATE/real-data.md).
 
-Use tables for comparable facts and descriptive paragraphs for open questions. Record each fact once. Contact the maintainers before submitting data with restricted redistribution or a ZIP larger than 100 MiB.
+**Worked example:** [Heart-failure walkthrough](EXAMPLE.md), including the completed proposal, definition and expected output.
+
+**Submit the two source files.** The shared tool downloads originals into `raw-cache/` and builds packages in `data-warehouse/`, both under this directory and ignored by Git. See the [tool reference](real_data/README.md) for APIs, caching and package versions.

@@ -2,11 +2,11 @@
 
 ## Dataset overview
 
-[TODO: In a short paragraph, describe the data, their research value and your connection to the contribution.]
+[TODO: Describe what the data record, their value for statistical research and your connection to the contribution.]
 
 ### Data preview (first five rows)
 
-[TODO: Name the included file and show its first five rows in source order. Keep original names and values, and state selected columns or masking.]
+[TODO: Choose one main table. Name its source file (including the archive member, if applicable) and output table, and show its first five rows in source order. Keep original names and values; identify any selected columns.]
 
 | [TODO: Column 1] | [TODO: Column 2] | [TODO: Column 3] |
 | --- | --- | --- |
@@ -20,55 +20,57 @@
 
 | Item | Description and sources |
 | --- | --- |
-| **Original collection** | [TODO: Study/team, setting and collection period; cite the study or collection account.] |
-| **Supplied version and coverage** | [TODO: Provider reference, release/download date and original download link. State included tables, samples and measurement periods; note relevant release materials left out of the submission and why.] |
-| **Related data** | [TODO: Check existing entries for the same study or overlapping samples. Link matches and explain copy/version/subset/supplement relationships. State when none are found or a relationship is uncertain.] |
-| **People or units observed** | [TODO: Recruitment/sampling, groups, weights and assignment/exposure where relevant. Give the files, columns and values used to identify the described groups or records.] |
-| **Measurements and follow-up** | [TODO: Connect measurement timing, repeated observations, follow-up and censoring to columns or a documented collection schedule. State unavailable details.] |
+| **Original collection** | [TODO: Study/team, setting and collection period, with supporting sources.] |
+| **Source version and coverage** | [TODO: Provider, original download link and provider's release/version or stable release reference, with a release date if available. State when no version is supplied. Describe included tables, samples, periods and relevant omissions.] |
+| **Related data** | [TODO: Link existing same-study or overlapping entries and explain their relationships. State when none are found or a relationship is uncertain.] |
+| **People or units observed** | [TODO: Recruitment/sampling, groups, weights and assignment/exposure where relevant; identify the corresponding source columns and values.] |
+| **Measurements and follow-up** | [TODO: Known measurement times, follow-up, repeated observations and censoring, tied to source columns or documentation. State when relevant details are unavailable.] |
 
 ## Data contents
 
-### Files
+**Source definition and field dictionary:** [dataset.py](dataset.py).
 
-**ZIP download:** [TODO: Add a relative link to <dataset-id>.zip.]
-
-| Data file inside ZIP | Contents |
-| --- | --- |
-| [TODO: Exact member path, preserving the original filename.] | [TODO: Format, rows/columns and what each row represents.] |
-
-**Record identifiers and links.** [TODO: Identifier columns and uniqueness. For multiple tables, give join keys and one-to-one or one-to-many relationships; explain if identifiers are absent.]
-
-**ZIP size:** [TODO: File size shown in your file manager, including units.]
-
-### Field dictionary
-
-[TODO: State shared missing-value conventions and measurement timing. Link the codebook.]
-
-| Field | Meaning and units | Values or notes |
+| Original file or archive member | Output table | Contents |
 | --- | --- | --- |
-| [TODO: Original field name or group.] | [TODO: Definition and units.] | [TODO: Codes or field-specific details.] |
+| [TODO: Source filename; for archives, include the archive name and full member path.] | [TODO: TableSpec.name; add one row for each output table.] | [TODO: Format, source row/column counts and what each row represents.] |
+
+**Record identifiers and links.** [TODO: Identifier columns and uniqueness. For multiple tables, explain join keys and one-to-one or one-to-many relationships; state when identifiers are absent.]
+
+**Field interpretation.** [TODO: Link the source codebook and explain field-specific conventions. Refer to dataset.py for the complete dictionary and reuse earlier timing explanations. Put unresolved interpretation questions under Open questions.]
 
 ### Preparation and data notes
 
 | Item | Details |
 | --- | --- |
-| **Upstream preparation** | [TODO: Known filtering, imputation, recoding or derived variables; link earlier files or code.] |
-| **This contribution** | [TODO: Explain how the original files were packaged into the ZIP and confirm that their contents are unchanged.] |
-| **File checks and findings** | [TODO: Summarize readability, missingness, identifier checks and notable issues without repeating the file list. Name the portion inspected if partial.] |
+| **Upstream preparation** | [TODO: Known filtering, imputation, recoding or derived variables, with evidence.] |
+| **This contribution** | [TODO: Explain how read_tables reads the source files and any parsing/structural transformations.] |
+| **Checks and findings** | [TODO: Summarize important data findings from the build summaries and your own checks, such as missingness, repeated rows or identifier/table-link issues. Identify any partial inspection. Report validation commands and pass/fail results in the PR description.] |
 
 ### Open questions
 
 #### [TODO: A descriptive question, such as “When were the measurements taken?”]
 
-[TODO: Explain what is known, what remains unclear, why it matters and how to resolve it in one or two short paragraphs. Add headings for additional questions, or replace this example with “None identified.”]
+[TODO: Briefly describe the uncertainty, available evidence and its impact on interpreting the data. Include a way to clarify it if known. Add a subheading for each further question. If none remain, delete the example question heading and replace this prompt with “None identified.”]
 
 ## Sharing and available materials
 
 | Item | Details |
 | --- | --- |
-| **Use and redistribution** | [TODO: License or permission for repository inclusion, required attribution and sharing conditions.] |
-| **Documentation** | [TODO: Links to codebooks, collection notes, publications or code. Reuse earlier references where sufficient.] |
+| **Access and reuse** | [TODO: Source access conditions, license, required attribution and conditions for use or redistribution of derived packages.] |
+| **Documentation** | [TODO: Codebooks, collection notes, publications or code. Reuse earlier references where sufficient.] |
+| **Reader dependencies** | [TODO: List packages needed beyond the shared real_data installation, with version constraints only where compatibility requires them. If none are needed, write “Shared real_data dependencies only.”] |
 
-### How to read the included data
+### How to build and load
 
-[TODO: For tabular data, include minimal runnable code here to read the supplied ZIP and parse its tables. State dependencies, working directory, archive member paths, encoding, delimiter/header or worksheet, and missing-value handling.]
+[TODO: Set the dataset ID, package version and table name below to match DATASET.dataset_id, DATASET.version and TableSpec.name in dataset.py. Use the table shown in the preview; for multiple tables, verify that each loads.]
+
+Run from the repository root after installing the shared tool as described in the [collection guide](https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/dgp-submissions/docs/REAL_DATA_PROBLEM.md).
+
+```python
+from real_data import build_dataset, load_dataset
+
+build_dataset("website/data-submissions/real-data/submissions/your-dataset-id/dataset.py")
+data = load_dataset("your-dataset-id", version="your-version")
+records = data.table("your-table-name")
+print(records.head())
+```
