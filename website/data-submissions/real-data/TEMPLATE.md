@@ -30,11 +30,17 @@
 
 **Source definition and field dictionary:** [dataset.py](dataset.py).
 
-| Original file or archive member | Output table | Contents |
-| --- | --- | --- |
-| [TODO: Source filename; for archives, include the archive name and full member path.] | [TODO: TableSpec.name; add one row for each output table.] | [TODO: Format, source row/column counts and what each row represents.] |
+| Source file, sheet or block | Output table | Rows × source columns | Role and row meaning |
+| --- | --- | --- | --- |
+| [TODO: Name the source file and any archive member, sheet or block.] | [TODO: TableSpec.name. Add one row per output table.] | [TODO: Source row and column counts.] | [TODO: Say what this table contributes and what one row represents.] |
 
-**Record identifiers and links.** [TODO: Identifier columns and uniqueness. For multiple tables, explain join keys and one-to-one or one-to-many relationships; state when identifiers are absent.]
+**Record identifiers.** [TODO: Name the identifiers, say what each identifies and whether it is unique within its table. State when relevant identifiers are unavailable.]
+
+**Table relationships.** [TODO: Name the output tables on both sides of each relationship. Keep the prompts that apply, or omit this block for a single-table dataset.]
+
+- **Join by key.** [TODO: List the key columns on both sides. Say whether each row can match one or multiple rows in the other table and report any duplicate lookup keys or unmatched rows you found.]
+- **Alignment by position.** [TODO: Describe how the original row order links the tables and how you checked it.]
+- **No documented link.** [TODO: Describe the differences in cohort, sample or time window and any known overlap.]
 
 **Field interpretation.** [TODO: Link the source codebook and explain field-specific conventions. Refer to dataset.py for the complete dictionary and reuse earlier timing explanations. Put unresolved interpretation questions under Open questions.]
 
@@ -44,7 +50,7 @@
 | --- | --- |
 | **Upstream preparation** | [TODO: Known filtering, imputation, recoding or derived variables, with evidence.] |
 | **This contribution** | [TODO: Explain how read_tables reads the source files and any parsing/structural transformations.] |
-| **Checks and findings** | [TODO: Summarize important data findings from the build summaries and your own checks, such as missingness, repeated rows or identifier/table-link issues. Identify any partial inspection. Report validation commands and pass/fail results in the PR description.] |
+| **Checks and findings** | [TODO: Summarize important data findings, such as missingness or repeated rows. Record linking results under Table relationships. Identify any partial inspection. Report validation commands and pass/fail results in the PR description.] |
 
 ### Open questions
 
