@@ -25,24 +25,21 @@ For an existing PR whose Case file retains source notation, list its one-to-one 
 
 ## Real-data entry review
 
-Use the [collection guide](../../dgp-submissions/docs/REAL_DATA_PROBLEM.md) and [template](real-data/TEMPLATE.md).
+Use the [collection guide](../../dgp-submissions/docs/REAL_DATA_PROBLEM.md), [proposal template](real-data/TEMPLATE.md) and [Python template](real-data/DATASET_TEMPLATE.py).
 
-- **Format, paths and PR scope.** A new dataset PR contains exactly one `<dataset-id>.md` and one `<dataset-id>.zip` in the matching `website/data-submissions/real-data/submissions/<dataset-id>/` folder. Check the four proposal sections and the precheck result. A documentation-only correction may leave the existing ZIP unchanged.
-- **Data delivery.** Open the ZIP and confirm that it contains the original data and accompanying documentation listed in the proposal.
-- **Source and coverage.** Check the original collection, provider, supplied version, archive member paths and size. Confirm which tables, samples and measurement periods are included and why any relevant materials from that release were omitted. Check relationships to existing entries from the same study or overlapping samples.
-- **Collection and fields.** Trace sampling or assignment, groups, timing and follow-up to source documentation and the corresponding files, columns and values. Check meanings, units, missing-value codes, record identifiers and join relationships.
-- **Preparation and reading.** Review prior filtering, imputation or recoding. Run the proposal's reading code with its stated dependencies and compare the tables and preview. Record concrete findings in the proposal.
-- **Use and redistribution.** Check that the terms permit the stated access and repository inclusion, and that attribution and any supplied license notices are retained.
-- **Clarity.** Keep each fact in one relevant section. Use tables for comparable information and descriptive paragraphs for open questions.
+- **Format and scope.** One PR concerns one `website/data-submissions/real-data/submissions/<dataset-id>/` folder with `<dataset-id>.md` and `dataset.py`. Check that the folder name, Markdown filename and `DATASET.dataset_id` match, and that the four proposal sections and all prompts are complete. Updates may modify either file; migrations may also remove that dataset's old ZIP. Downloads and generated packages stay outside the PR.
+- **Source and coverage.** Verify the original collection, provider release or stable reference, download URLs and included tables/samples. Compare the built tables with the source files and proposal preview. Check related entries and any relevant omissions.
+- **Schema and interpretation.** Compare `dataset.py` with the source documentation: row meanings, field types, units, codes and missing markers. Match every output table to its source file or archive member. Review sampling and measurement timing where relevant, and distinguish source identifiers from `_record_id`.
+- **Build and load.** Review the Python reader, then follow the guide to build and check the package in an isolated environment. Load every table, compare row counts and source columns, and verify the displayed preview. Inspect `report.md` for missing and repeated values. Check identifier uniqueness and table links separately; the builder does not validate entity relationships. Confirm that any additional reader dependencies are documented.
+- **Access and reuse.** Verify the source access terms, license, required attribution and conditions for use or redistribution of the generated package.
+- **Clarity.** Keep the full field dictionary in `dataset.py`, with evidence and interpretation in the proposal. Use tables for comparable facts and short paragraphs for unresolved questions.
 
-Before approval, confirm that the data can be read, the observation units and key fields can be interpreted, and the sharing terms permit inclusion. Handle unresolved questions according to their effect:
+CI validates structure and Python declarations without executing `dataset.py` or downloading data. The reviewer checks the resulting tables and their interpretation. Handle unresolved questions according to their effect:
 
 | Finding | Review action |
 | --- | --- |
 | Key column meanings, value codes or table relationships are unclear or contradictory | Request clarification or corrections before approval. |
 | Collection details such as measurement dates or sampling information are unavailable | Record what is missing, which interpretations remain supported and which uses depend on the missing information. Judge the documented data on that basis. |
-
-Contributors supply the data and collection context; maintainers can help with file checks.
 
 [Submission guide](README.md)
 
@@ -79,12 +76,10 @@ The workflow runs trusted comparison code from `main` and reads the committed ba
 
 The workflow requests only `contents: read` and `pull-requests: write`. The latter permission is needed to maintain the comment. Organization policy must permit it. Deploy the workflow and script to `main` before expecting checks to run on incoming PRs.
 
-For a local preview, run:
+For a local preview, run from the repository root using your Python interpreter (`python` below):
 
-```bash
-python3 website/scripts/check_dgp_similarity.py \
-  --local-file website/data-submissions/simulated-dgp/submissions/your-design.md \
-  --output /tmp/dgp-similarity-report.md
+```text
+python website/scripts/check_dgp_similarity.py --local-file website/data-submissions/simulated-dgp/submissions/your-design.md --output dgp-similarity-report.md
 ```
 
-This local command writes only the requested report and makes no GitHub API calls.
+Replace `your-design.md` with the proposal filename. This writes `dgp-similarity-report.md` locally and makes no GitHub API calls; use `--output` to choose another location.

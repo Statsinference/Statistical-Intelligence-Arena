@@ -1,88 +1,115 @@
 # Contribute a real dataset
 
-**Submit one dataset per pull request: one proposal (`.md`) and one ZIP archive of the original data (`.zip`).**
+**One dataset per PR, in one folder: a Markdown proposal and `dataset.py`.**
 
-[Proposal template](../../website/data-submissions/real-data/TEMPLATE.md) · [PBC example](../../website/data-submissions/real-data/EXAMPLE.md) · [Heart-failure example](../../website/data-submissions/real-data/submissions/heart-failure-clinical-records-uci-519/heart-failure-clinical-records-uci-519.md)
+[Proposal template](../../website/data-submissions/real-data/TEMPLATE.md) · [Python template](../../website/data-submissions/real-data/DATASET_TEMPLATE.py) · [Complete heart-failure example](../../website/data-submissions/real-data/EXAMPLE.md)
 
-## 1. Submit the proposal and data together
+## 1. Inspect the source and prepare the two files
 
-Create one folder per dataset under **`website/data-submissions/real-data/submissions/`**. Use the same dataset ID for the folder, proposal and ZIP:
+Download and inspect the original provider's files, and read the accompanying documentation and reuse terms. Identify the tables, what each row represents, identifiers and missing-value codes before defining the schema.
+
+Create a folder under `website/data-submissions/real-data/submissions/`. Choose a stable dataset ID using lowercase letters, digits and hyphens:
 
 ```text
-website/data-submissions/real-data/submissions/
-└── <dataset-id>/
-    ├── <dataset-id>.md
-    └── <dataset-id>.zip
+website/data-submissions/real-data/submissions/<dataset-id>/
+├── <dataset-id>.md
+└── dataset.py
 ```
 
-- **Name:** replace `<dataset-id>` with a stable name using lowercase letters, digits and hyphens.
-- **ZIP contents:** include the provider's original data files and accompanying codebooks or license notices. Preserve filenames, useful subfolders and file contents. Use ZIP compression; keep values, column names, row order and missing-value codes unchanged.
-- **Download link:** link the ZIP from the proposal as `[Download original data](<dataset-id>.zip)` and list its data files by their paths inside the archive.
+| File | Prepare it by | Purpose |
+| --- | --- | --- |
+| **`<dataset-id>.md`** | Copy the [proposal template](../../website/data-submissions/real-data/TEMPLATE.md) | Explain the collection, contents, interpretation and sharing terms, with evidence. |
+| **`dataset.py`** | Copy the [Python template](../../website/data-submissions/real-data/DATASET_TEMPLATE.py) | Declare the source download and table schema, and implement how the original files are read. |
 
-**Before submitting:** confirm that the sharing terms permit repository inclusion. If redistribution is restricted or the ZIP exceeds GitHub's [100 MiB file limit](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github), contact the maintainers to arrange delivery.
+The folder name, Markdown filename and `DATASET.dataset_id` must match. **Submit only these two source files.** Keep original downloads in `raw-cache/` and generated packages in `data-warehouse/`, both under `website/data-submissions/real-data/` and ignored by Git.
 
-## 2. Write the proposal
+## 2. Write the Markdown proposal
 
-Copy the [proposal template](../../website/data-submissions/real-data/TEMPLATE.md) and **keep its four level-two headings exactly as written**. Replace every `[TODO: ...]` prompt. Use the tables for comparable facts, cite sources beside the claims they support and record each fact once.
+Follow the [proposal template](../../website/data-submissions/real-data/TEMPLATE.md), keeping its **four level-two headings exactly as written** and replacing every TODO prompt. The table below summarizes each section; the template provides the individual prompts.
 
-### Dataset overview
-
-| Required item | What to include |
+| Section | Required content |
 | --- | --- |
-| **Summary** | A short paragraph describing what the data record, their value for statistical research and your connection to the contribution. |
-| **Five-row preview** | The first five records of an included data table, in file order. Keep original names and values. For a wide table, show selected columns and name that selection. |
+| **Dataset overview** | What the data record, their research value and your connection to the contribution. Show the first five source records in file order; identify any selected columns. |
+| **Origin and collection** | Original study, provider, version and coverage; observed units and collection design. Explain sampling, assignment and measurement timing where applicable. Check for related or overlapping submissions. |
+| **Data contents** | Map source files to output tables, with dimensions, row meanings and linking keys. Explain source processing, your parsing choices and observed issues; link `dataset.py` for the field dictionary. |
+| **Sharing and available materials** | Access and reuse terms, attribution, supporting documentation, additional reader dependencies and runnable build/load instructions. |
 
-### Origin and collection
+Cite evidence beside each claim and state when relevant information is unavailable. Use tables for comparable facts and a descriptive subheading with a short paragraph for each open question. **Record each fact once:** maintain field definitions in `dataset.py`; use the proposal for their evidence and interpretation.
 
-| Required item | What to include |
+## 3. Complete `dataset.py`
+
+Start from the [Python template](../../website/data-submissions/real-data/DATASET_TEMPLATE.py) and use the [heart-failure definition](../../website/data-submissions/real-data/submissions/heart-failure-clinical-records-uci-519/dataset.py) as a filled example. Complete these parts:
+
+| Declaration | What to supply |
 | --- | --- |
-| **Original collection** | Study or collecting team, setting and collection period, with supporting sources. |
-| **Supplied version and coverage** | Provider reference, release or download date and original download link. State which tables, samples and measurement periods are included; note relevant release materials left out of the submission and why. |
-| **Related data** | Check existing entries for the same study or overlapping samples. Link any matches and describe whether they are another copy, version, subset or supplement. Note uncertain relationships directly. |
-| **Observed units and design** | Who or what was observed; recruitment or sampling, groups, weights and treatment assignment where applicable. Identify the files, columns and values that distinguish these groups or records. |
-| **Measurement timing** | Connect measurement times, repeated observations, follow-up and censoring to the relevant columns or documented collection schedule. State unavailable details directly. |
+| **`DATASET = DatasetDefinition(...)`** | ID, version (start at `1.0.0`), title, description, source homepage, citation, license and license URL, and download description. Write ID and version as literal strings. |
+| **`downloads`** | One `Download` per downloaded file: local filename and direct HTTP(S) URL from the original provider. An archive is one download. |
+| **`tables`** | One `TableSpec` per output table: unique name, source filename, archive member if applicable, row meaning and fields. Set `expected_rows` when the count is known. |
+| **`fields`** | Every source column in order, with its name, type (`integer`, `number` or `string`) and meaning. Add units, category codes and missing markers where applicable; set `nullable=True` where missing values are allowed. |
+| **`read_tables(paths)`** | Return `{table_name: DataFrame}` from the local downloaded files. Use `read_csv_table` for supported CSVs, or implement a reader for other layouts. |
+| **`notes`** | Source ambiguities and parsing or structural choices that need explanation; use `()` when none apply. |
 
-### Data contents
+**Match files to tables.** `TableSpec.source_file` must match a `Download.name`, and each key returned by `read_tables(paths)` must match a `TableSpec.name`. For example, one `source.zip` download can contain `patients.csv` and `visits.csv`: define two tables with `source_file="source.zip"` and their respective `archive_member` paths. For a direct CSV, leave `archive_member=None`.
 
-| Required item | What to include |
-| --- | --- |
-| **Files** | Relative ZIP download link and file size. List each data member's path, format, row/column counts and row meaning. |
-| **Identifiers and table links** | Record identifiers and uniqueness; for multiple tables, give the join keys and one-to-one or one-to-many relationships. State when identifiers are absent. |
-| **Field dictionary** | Original field names, meanings, units and value codes. Explain shared missing-value conventions once. For many fields, summarize groups and link the complete codebook. |
-| **Preparation and checks** | Upstream processing, packaging for this contribution, and findings from reading the files: missing values, identifiers and notable data issues. |
-| **Open questions** | A descriptive subheading and short paragraph for each unresolved issue: what is known, what needs clarification and why it matters. Use “None identified” when appropriate. |
+**Inspect the source before defining its tables.** Check the files, column names, row counts and missing markers. The build command validates these declarations and records the downloaded files automatically.
 
-### Sharing and available materials
+**Preserve source meaning:**
 
-| Required item | What to include |
-| --- | --- |
-| **Use and redistribution** | License or permission for the included copy, required attribution and sharing conditions. |
-| **Documentation** | Codebooks, collection notes, publications or code. Reuse earlier references when sufficient. |
-| **Reading instructions** | For tabular data, include minimal runnable code in the proposal to read the ZIP and parse its tables. State dependencies, working directory, member paths, encoding, delimiter or worksheet, and missing-value handling. |
+- Retain observations, source identifiers, column names and order, including repeated measurements. Keep separate tables and describe their linking keys.
+- Declare missing markers from the source documentation and explain any transformation in the proposal.
+- Declare all downloads in `downloads`; have `read_tables(paths)` read the supplied local paths. List additional reader dependencies in the proposal.
 
-## 3. Check and submit
+The shared builder writes typed Parquet tables and adds `_record_id`, a record position within each table and package version. It is not a person or entity identifier.
 
-### Step 1 — Prepare the dataset folder
+## 4. Build, check and load locally
 
-Create `website/data-submissions/real-data/submissions/<dataset-id>/`. Copy the [proposal template](../../website/data-submissions/real-data/TEMPLATE.md) into it as `<dataset-id>.md`, complete Section 2's requirements, and place `<dataset-id>.zip` beside it.
+### Install the shared tool
 
-### Step 2 — Check the proposal and ZIP
+Use a Python environment that meets the [package requirements](../../website/data-submissions/real-data/pyproject.toml). In the commands below, `python` means that environment's interpreter. Run commands and Python examples from the **repository root**.
 
-From the repository root, run the following command, replacing `<dataset-id>` with your folder name:
-
-```bash
-python3 website/scripts/check_data_contribution.py \
-  --track real-data \
-  --local-file website/data-submissions/real-data/submissions/<dataset-id>/<dataset-id>.md \
-  --check-package
+```text
+python -m pip install -e website/data-submissions/real-data
 ```
 
-This checks **the required proposal sections, unfinished template prompts, matching folder/file names and ZIP structure and size**. Fix any errors. Check the ZIP's size in your file manager, run the proposal's reading instructions and confirm that the preview matches the data.
+### Check the submission and build the package
 
-### Step 3 — Submit one dataset per PR
+Replace `your-dataset-id` with your folder name and `your-version` with `DATASET.version` (initially `1.0.0`). Run each command after the preceding one succeeds:
 
-Commit the dataset folder on your contribution branch and open a PR against the repository's `main`. **Use the [real-data PR description template](../../.github/PULL_REQUEST_TEMPLATE/real-data.md)**, link the proposal and ZIP, and complete its checklist.
+```text
+python website/scripts/check_data_contribution.py --track real-data --check-package --local-file "website/data-submissions/real-data/submissions/your-dataset-id/your-dataset-id.md"
 
-In **Files changed**, confirm that the PR contains **one dataset folder with its proposal and original-data ZIP**. Check **Website data contribution precheck** and address review comments in the same PR.
+python -m real_data build "website/data-submissions/real-data/submissions/your-dataset-id/dataset.py"
 
-**Updates:** documentation corrections may change only the existing proposal. If the data change, update the ZIP, source version and affected descriptions together.
+python -m real_data check "website/data-submissions/real-data/data-warehouse/your-dataset-id/your-version"
+```
+
+| Command | What it checks |
+| --- | --- |
+| **Submission check** | Paths, the two-file layout, proposal sections, unfinished prompts, Python syntax and required declarations. It does not execute `dataset.py`. |
+| **`build`** | Downloads source files, reads the tables and validates columns, types, codes, missing values and any declared row counts. Records source file details automatically. |
+| **`check`** | Verifies the generated package's file integrity and agreement between tables and metadata. |
+
+### Load and compare with the source
+
+Run this in the same Python environment, replacing the dataset ID, version and table name:
+
+```python
+from real_data import load_dataset
+
+data = load_dataset("your-dataset-id", version="your-version")
+records = data.table("records")
+print(data.describe())
+print(records.head())
+```
+
+Read the generated `report.md`. Confirm that **row counts and source columns are retained**, allowing for the added `_record_id`, and that the first five records match the proposal's preview after declared type and missing-value conversions. Check each table, and summarize missingness, repeated rows and unresolved findings in the proposal.
+
+## 5. Submit one dataset per PR
+
+1. On your contribution branch, commit the dataset's **`<dataset-id>.md` and `dataset.py`** in the same folder.
+2. Open a PR against `main` using the [real-data PR template](../../.github/PULL_REQUEST_TEMPLATE/real-data.md). Link both files and report the local check, build and loading results.
+3. Confirm that **Files changed contains one dataset's submission**, then address the **Website data contribution precheck** and review comments in the same PR.
+
+CI checks the committed files at the PR's current revision; it does not execute `dataset.py` or download data. Maintainers review the source interpretation and build results.
+
+**Existing submissions:** a PR may update either file, provided the final folder contains both. Use a new package version when the source or definition changes. To migrate a ZIP entry, add `dataset.py`, update the proposal and remove that dataset's old ZIP in the same PR.

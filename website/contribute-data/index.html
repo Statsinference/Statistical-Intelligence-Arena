@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Propose a simulated data-generating process or a real-data problem for StatArena through a GitHub pull request.">
+  <meta name="description" content="Propose a simulated data-generating process or a real dataset for StatArena through a GitHub pull request.">
   <title>Contribute data · StatArena</title>
   <link rel="icon" href="../assets/statsarena-logo.webp">
   <link rel="stylesheet" href="../assets/site.css">
@@ -26,7 +26,7 @@
   <main id="contribution-content" class="contributions-wrap" tabindex="-1">
     <div class="contributions-hero">
       <h1>Contribute data</h1>
-      <p>Propose a simulated design or a real-data problem for statistical inference. Use one pull request per proposal in the private StatArena repository.</p>
+      <p>Contribute a simulated design or a real dataset for statistical inference. Submit one contribution per pull request to the StatArena repository.</p>
     </div>
     <div class="contribution-tracks">
       <section class="contribution-track" aria-labelledby="simulation-heading">
@@ -38,20 +38,22 @@
         </div>
       </section>
       <section class="contribution-track" aria-labelledby="real-data-heading">
-        <h2 id="real-data-heading">Real-data problem</h2>
-        <p>Give an answerable question, the study design and a public data link or authorized access route. Explain what the available data can identify. A reference estimate is welcome.</p>
+        <h2 id="real-data-heading">Real dataset</h2>
+        <p>Submit <code>&lt;dataset-id&gt;.md</code> and <code>dataset.py</code> together in one dataset folder. Document the collection and source, then build, check and load the data package locally.</p>
         <div class="contribution-links">
-          <a class="contribution-primary" href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/website/data-submissions/real-data/README.md">Real-data problem guide</a>
-          <a href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/website/data-submissions/real-data/EXAMPLE.md">Job-training experiment example</a>
+          <a class="contribution-primary" href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/website/data-submissions/real-data/README.md">Real dataset guide</a>
+          <a href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/website/data-submissions/real-data/TEMPLATE.md">Proposal template</a>
+          <a href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/website/data-submissions/real-data/DATASET_TEMPLATE.py">Python template</a>
+          <a href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/website/data-submissions/real-data/EXAMPLE.md">Heart-failure example</a>
         </div>
       </section>
     </div>
     <section class="contribution-process" aria-labelledby="process-heading">
       <h2 id="process-heading">Submit and review</h2>
       <ol>
-        <li>Create a branch in the private StatArena repository and copy the track template into its <code>submissions/</code> directory under <code>website/data-submissions/</code>. For simulations, list matching arrows for the DAG and the structural equations. Include a diagram when it clarifies the design.</li>
-        <li>Open a pull request to <code>main</code>. A maintainer will arrange access for protected generators, exact configurations and reference values intended for official evaluation.</li>
-        <li>The automated check reports missing sections or layout errors. A maintainer reviews the statistical question, assumptions, evidence and reproducibility in the PR.</li>
+        <li>Create a branch in your fork, or in StatArena if you have write access. Complete the track's templates at the paths specified in its guide and run the local checks. For real data, commit the proposal and definition; downloaded files and generated packages stay local.</li>
+        <li>Open one pull request to <code>main</code> using the track's PR description template: <a href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/.github/PULL_REQUEST_TEMPLATE/simulated-dgp.md">Simulated DGP</a> or <a href="https://github.com/Statsinference/Statistical-Intelligence-Arena/blob/main/.github/PULL_REQUEST_TEMPLATE/real-data.md">Real dataset</a>. Check that the changed files concern one contribution.</li>
+        <li>Address the automated precheck and reviewer comments in the same PR. Reviewers examine the source evidence, interpretation and reproducibility before a maintainer decides whether to merge.</li>
       </ol>
       <div class="contribution-links">
         <a class="contribution-primary" href="https://github.com/Statsinference/Statistical-Intelligence-Arena/compare">Open a proposal PR</a>
