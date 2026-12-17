@@ -10,7 +10,7 @@
 ## Study design and data source
 
 - **Motivation and references.** Matthew Blackwell (2017), [*Instrumental Variable Methods for Conditional Effects and Causal Interaction in Voter Mobilization Experiments*](https://doi.org/10.1080/01621459.2016.1246363), *JASA*, [public journal PDF](https://www.mattblackwell.org/files/papers/joint-iv.pdf), §3 and supplement simulation. The [author replication code](https://doi.org/10.7910/DVN/CUBQSN) `main-simulation.R` supplies the exact nine-type probabilities, effect means, IV assignment and normal noises; downloaded file SHA-256 `54e6fae959a199a325fdf98c28553ad6257b94d36318e82319ce9abbfa01b793`.
-- **Status and provenance.** Source simulation with joint-complier probability 0.8. The source sets `true.laje <- 3`; the structural coefficients independently confirm it. As in the author code, each IV assignment vector is separately shuffled with fixed margins: $`\operatorname{round}(0.8n)`$ and $`\operatorname{round}(0.4n)`$ assigned ones. For $`n`$ divisible by five the margins exactly match the source; rounding extends the design to arbitrary $`n`$.
+- **Status and provenance.** Source simulation with joint-complier probability 0.8. The source sets `true.laje <- 3`; the structural coefficients independently confirm it. As in the author code, each IV assignment vector is separately shuffled with fixed margins: $`\mathrm{round}(0.8n)`$ and $`\mathrm{round}(0.4n)`$ assigned ones. For $`n`$ divisible by five the margins exactly match the source; rounding extends the design to arbitrary $`n`$.
 - **Family scope.** One two-encouragement nine-stratum family; compliance probability 0.8 is one of the source's scenarios, not a new mechanism for each probability.
 - **Population and sampling.** Subjects have independent latent types and outcome coefficients; two independently shuffled, fixed-margin randomized encouragement vectors create the source's finite-sample assignment design.
 
@@ -33,7 +33,8 @@
 \begin{aligned}
 S&\in\{cc,ca,cn,aa,ac,an,nn,nc,na\},\\
 P(S=cc)&=0.8,\quad P(S=s)=0.025\quad(s\ne cc),\\
-\sum_i Z_{1i}&=\operatorname{round}(0.8n),\quad \sum_i Z_{2i}=\operatorname{round}(0.4n),\quad\text{each vector uniformly shuffled},\\
+\sum_i Z_{1i}&=\mathrm{round}(0.8n),\\
+\sum_i Z_{2i}&=\mathrm{round}(0.4n),\quad\text{each vector uniformly shuffled},\\
 D_j&=\begin{cases}Z_j,&S_j=c,\\1,&S_j=a,\\0,&S_j=n,\end{cases}\quad j=1,2,\\
 \mu_{cc,ca,cn,aa,ac,an,nn,nc,na}&=(1,-0.7,0.1,-0.1,0.2,0.2,-0.4,0.2,0.7),\\
 B_0,B_1,B_2,B_{12}\mid S=s&\stackrel{\mathrm{ind}}{\sim}N(\mu_s,1),\qquad\epsilon\sim N(0,1),\\
