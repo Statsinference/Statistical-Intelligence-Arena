@@ -5,7 +5,7 @@
 - **Primary domain.** `mediation`
 - **Keywords.** Multiple binary mediators; Plackett copula; Mediator dependence; Natural indirect effect; Outcome interactions.
 - **Question and intended use.** Estimate the total joint natural indirect effect (NIE) of a binary treatment through two dependent binary mediators. This is a source-grounded candidate with complete equations from the first author's thesis chapter corresponding to a Biometrika paper; published-version simulation details still require direct comparison.
-- **Behavior under test.** Mediator dependence varies with treatment and a baseline covariate, while the outcome contains A×M1, A×M2 and M1×M2 interactions. An estimator that multiplies separate marginal effects and ignores the joint mediator law can miss the interaction contribution.
+- **Behavior under test.** Mediator dependence varies with treatment and a baseline covariate, while the outcome contains $`A\times M_1`$, $`A\times M_2`$ and $`M_1\times M_2`$ interactions. An estimator that multiplies separate marginal effects and ignores the joint mediator law can miss the interaction contribution.
 
 ## Study design and data source
 
@@ -29,31 +29,31 @@
 
 ```math
 \begin{aligned}
-X&\sim N(0,1),\qquad P(A=1\mid X)=\operatorname{expit}(-0.6+1.2X),\\
-p_1&=P(M1=1\mid A,X)=\operatorname{expit}(-0.2-0.3A+1.5X),\\
-p_2&=P(M2=1\mid A,X)=\operatorname{expit}(-0.1-0.4A+1.2X),\\
-\omega&=\operatorname{OR}(M1,M2\mid A,X)=\exp(1-2A+5X),\\
+X&\sim N(0,1),\qquad P(A=1\mid X)=\mathrm{expit}(-0.6+1.2X),\\
+p_1&=P(M_1=1\mid A,X)=\mathrm{expit}(-0.2-0.3A+1.5X),\\
+p_2&=P(M_2=1\mid A,X)=\mathrm{expit}(-0.1-0.4A+1.2X),\\
+\omega&=\mathrm{OR}(M_1,M_2\mid A,X)=\exp(1-2A+5X),\\
 \frac{q_{11}(1-p_1-p_2+q_{11})}{(p_1-q_{11})(p_2-q_{11})}&=\omega,\\
-Y&=1+2A+2M1+4M2+3X+4AM2+2AM1+4M1M2+\epsilon_Y,\\
+Y&=1+2A+2M_1+4M_2+3X+4AM_2+2AM_1+4M_1M_2+\epsilon_Y,\\
 \epsilon_Y&\sim N(0,9).
 \end{aligned}
 ```
 
-Here $q_{11}=P(M1=M2=1\mid A,X)$ is the unique solution on $[\max(0,p_1+p_2-1),\min(p_1,p_2)]$. The other three cell probabilities are $p_1-q_{11},p_2-q_{11},1-p_1-p_2+q_{11}$. The normal second argument 9 is **variance**. The generator solves the conditional log odds-ratio equation by bisection.
+Here $`q_{11}=P(M_1=M_2=1\mid A,X)`$ is the unique solution on $`[\max(0,p_1+p_2-1),\min(p_1,p_2)]`$. The other three cell probabilities are $`p_1-q_{11},p_2-q_{11},1-p_1-p_2+q_{11}`$. The normal second argument 9 is **variance**. The generator solves the conditional log odds-ratio equation by bisection.
 
 | Symbol | Meaning | Definition or setting |
 | --- | --- | --- |
-| $X,A$ | Baseline and treatment | Observed `X`,`A`, laws above. |
-| $M1,M2$ | Dependent binary mediators | Observed, joint conditional cell law fully specified above. |
-| $Y,\epsilon_Y$ | Outcome and disturbance | Observed Y; independent Gaussian error variance 9. |
-| $p_1,p_2,q_{11},\omega$ | Margins, joint cell and dependence | Functions of A,X given in equations. |
-| $\operatorname{expit}(t)$ | Logistic function | $1/(1+e^{-t})$. |
-| $n$ | Individuals per table | Proposed $n=500$. |
+| $`X,A`$ | Baseline and treatment | Observed `X`,`A`, laws above. |
+| $`M_1,M_2`$ | Dependent binary mediators | Observed, joint conditional cell law fully specified above. |
+| $`Y,\epsilon_Y`$ | Outcome and disturbance | Observed Y; independent Gaussian error variance 9. |
+| $`p_1,p_2,q_{11},\omega`$ | Margins, joint cell and dependence | Functions of A,X given in equations. |
+| $`\mathrm{expit}(t)`$ | Logistic function | $`1/(1+e^{-t})`$. |
+| $`n`$ | Individuals per table | Proposed $`n=500`$. |
 
 ## Data-generating process and estimand
 
-- **Estimand.** NIE. $\theta=E\{Y(1,M1(1),M2(1))-Y(1,M1(0),M2(0))\}$, jointly intervening on both mediators, with outcome treatment fixed at 1. Its value under the equations is approximately $-1.1874076370242161$ outcome units.
-- **Truth check.** For fixed X, the treated-outcome conditional mean contrast is $4[p_1(1,X)-p_1(0,X)]+8[p_2(1,X)-p_2(0,X)]+4[q_{11}(1,X)-q_{11}(0,X)]$. Integrate this against the standard-normal X density on $[-10,10]$ by 4096-panel Simpson quadrature. A separate four-state outcome enumeration on an 8192-point midpoint grid agrees to less than $2\times10^{-6}$; grid refinement and the Gaussian tail bound are included in the private truth check. The numeric target is derived here, not quoted from the source.
+- **Estimand.** NIE. $`\theta=E\{Y(1,M_1(1),M_2(1))-Y(1,M_1(0),M_2(0))\}`$, jointly intervening on both mediators, with outcome treatment fixed at 1. Its value under the equations is approximately $`-1.1874076370242161`$ outcome units.
+- **Truth check.** For fixed X, the treated-outcome conditional mean contrast is $`4[p_1(1,X)-p_1(0,X)]+8[p_2(1,X)-p_2(0,X)]+4[q_{11}(1,X)-q_{11}(0,X)]`$. Integrate this against the standard-normal X density on $`[-10,10]`$ by 4096-panel Simpson quadrature. A separate four-state outcome enumeration on an 8192-point midpoint grid agrees to less than $`2\times10^{-6}`$; grid refinement and the Gaussian tail bound are included in the private truth check. The numeric target is derived here, not quoted from the source.
 
 ## Benchmark comparison
 
